@@ -9,7 +9,7 @@ files:
 - Everforest/Light Medium.md
 - Everforest/Light Soft.md
 ---
-**Everforest** is a green-based color scheme designed to be warm and soft, by [sainnhe](https://github.com/sainnhe/everforest). This library brings all six of its palettes to SilverBullet:
+**Everforest** is a green-based color scheme designed to be warm and soft, by [sainnhe](https://github.com/sainnhe/everforest). This library brings all six of its palettes to SilverBullet. The colors come from the [Everforest palette](https://github.com/sainnhe/everforest/blob/master/palette.md), Copyright (c) 2019 sainnhe, used under the [MIT License](https://github.com/sainnhe/everforest/blob/master/LICENSE).
 
 * [[Library/allie-wake-up/Themes/Everforest/Dark Hard|Everforest Dark Hard]]
 * [[Library/allie-wake-up/Themes/Everforest/Dark Medium|Everforest Dark Medium]]
