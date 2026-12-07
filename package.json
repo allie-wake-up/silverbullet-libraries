@@ -1,0 +1,16 @@
+{
+  "name": "silverbullet-libraries",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "build": "plug-compile Library/allie-wake-up/Print/print.plug.yaml --dist Library/allie-wake-up/Print",
+    "test": "bash tests/print/run.sh"
+  },
+  "dependencies": {
+    "@silverbulletmd/silverbullet": "^3.0.0",
+    "preact": "^10.25.0"
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.2"
+  }
+}

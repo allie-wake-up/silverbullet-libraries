@@ -1,0 +1,21 @@
+name: print
+build:
+  - in: ./ui/index.tsx
+    out: ./assets/print.js
+  - type: sass
+    in: ./ui/print.scss
+    out: ./assets/print.css
+assets:
+  - "assets/**"
+functions:
+  printPanel:
+    path: ./src/print.ts:printPanel
+    view:
+      name: print.preview
+      title: Print
+      dock: modal
+      modalSize: large
+  showPrint:
+    path: ./src/print.ts:showPrint
+    command:
+      name: "Print: Page"
