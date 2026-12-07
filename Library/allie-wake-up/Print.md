@@ -101,21 +101,39 @@ view.define {
 ```
 
 ```space-style
-/* Widen the modal for the print dialog, the way the Workbench does. */
+/* Widen the modal for the print dialog, the way the Workbench does, and size
+   it from the space around it rather than from 100vh. */
+.sb-modal.sb-modal-centered:has(.print-root) {
+  /* Start below the top bar like SilverBullet's own modals: in the desktop app
+     the top bar is a window drag region, which would swallow clicks on ✕. */
+  top: calc(var(--sb-top-height, 55px) + var(--sb-standalone-top-offset, 0px) + 8px) !important;
+  bottom: 16px !important;
+  height: auto !important;
+  max-height: none !important;
+  -webkit-app-region: no-drag;
+}
+/* Leave the editor's bottom panel (vim's status line) visible below the dialog. */
+html:has(.cm-panels-bottom) .sb-modal.sb-modal-centered:has(.print-root) {
+  bottom: 40px !important;
+}
 @media (min-width: 601px) {
   .sb-modal.sb-modal-centered:has(.print-root) {
     width: min(1300px, 96vw);
     max-width: none;
-    top: 24px !important;
-    max-height: calc(100% - 48px) !important;
   }
 }
 .sb-nav-root-modal:has(.print-root) {
-  height: calc(100vh - 48px);
+  box-sizing: border-box;
+  height: 100%;
+}
+/* SilverBullet draws a search icon in every modal's header; this one has no search. */
+.sb-nav-root-modal:has(.print-root) .sb-nav-header-row::before {
+  display: none;
 }
 .sb-nav-root-modal:has(.print-root) .sb-nav-body {
   max-height: none !important;
   flex: 1 1 auto;
+  min-height: 0;
   overflow: hidden;
 }
 .sb-nav-root-modal:has(.print-root) .sb-nav-content {
@@ -173,36 +191,78 @@ view.define {
   align-items: center;
   gap: 6px;
 }
+/* The sliders, drawn the same in Chrome and Firefox from the theme's colors:
+   the accent up to the value (--print-fill, kept by ui.js) and a faint
+   text color after it, with an accent handle ringed in the dialog's background. */
 .print-range {
+  --print-track: color-mix(in srgb, var(--modal-color) 25%, transparent);
+  -webkit-appearance: none;
+  appearance: none;
   flex: 1;
   min-width: 0;
-  accent-color: var(--ui-accent-color);
-}
-.print-side button {
-  font: inherit;
+  height: 18px;
+  margin: 0;
+  background: transparent;
   cursor: pointer;
-  background: var(--button-background-color);
-  color: var(--button-color);
-  border: 1px solid var(--button-border-color);
-  border-radius: var(--ui-radius-md);
 }
-.print-side button:hover {
-  background: var(--button-hover-background-color);
+.print-range::-webkit-slider-runnable-track {
+  height: 4px;
+  border-radius: 2px;
+  background: linear-gradient(to right,
+    var(--ui-accent-color) var(--print-fill, 0%),
+    var(--print-track) var(--print-fill, 0%));
 }
-.print-step {
+.print-range::-moz-range-track {
+  height: 4px;
+  border-radius: 2px;
+  background: var(--print-track);
+}
+.print-range::-moz-range-progress {
+  height: 4px;
+  border-radius: 2px;
+  background: var(--ui-accent-color);
+}
+.print-range::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 14px;
+  height: 14px;
+  margin-top: -5px;
+  border-radius: 50%;
+  background: var(--ui-accent-color);
+  border: 2px solid var(--modal-background-color);
+  box-shadow: 0 0 0 1px var(--ui-accent-color);
+  box-sizing: border-box;
+}
+.print-range::-moz-range-thumb {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--ui-accent-color);
+  border: 2px solid var(--modal-background-color);
+  box-shadow: 0 0 0 1px var(--ui-accent-color);
+  box-sizing: border-box;
+}
+.print-range:focus-visible {
+  outline: none;
+}
+.print-range:focus-visible::-webkit-slider-thumb {
+  box-shadow: 0 0 0 1px var(--ui-accent-color), 0 0 0 4px var(--tone-accent-soft, transparent);
+}
+.print-range:focus-visible::-moz-range-thumb {
+  box-shadow: 0 0 0 1px var(--ui-accent-color), 0 0 0 4px var(--tone-accent-soft, transparent);
+}
+/* Buttons, selects and the checkbox are SilverBullet's sb-* components;
+   these only size and place them. */
+.print-side .print-step {
   width: 26px;
   height: 26px;
   padding: 0;
-  line-height: 1;
   flex-shrink: 0;
+  font-size: 15px;
+  line-height: 1;
 }
 .print-select {
-  font: inherit;
-  padding: 4px 6px;
-  background: var(--text-field-background-color);
-  color: var(--modal-color);
-  border: 1px solid var(--modal-border-color);
-  border-radius: var(--ui-radius-md);
+  width: 100%;
 }
 .print-check {
   display: flex;
@@ -210,30 +270,21 @@ view.define {
   gap: 6px;
   cursor: pointer;
 }
-.print-check input {
-  accent-color: var(--ui-accent-color);
-}
-.print-button {
-  padding: 7px 10px;
-}
-.print-side .print-primary {
+.print-primary {
   margin-top: auto;
-  background: var(--ui-accent-color);
-  color: var(--ui-accent-contrast-color);
-  border-color: var(--ui-accent-color);
-  font-weight: 600;
-}
-.print-side .print-primary:hover {
-  background: var(--ui-accent-color);
-  filter: brightness(1.1);
 }
 .print-empty {
   padding: 24px;
 }
 
 @media (max-width: 600px) {
+  /* The preview and the sidebar stack, so let the dialog scroll to Print. */
+  .sb-nav-root-modal:has(.print-root) .sb-nav-body {
+    overflow-y: auto;
+  }
   .print-root {
     flex-direction: column;
+    height: auto;
   }
   .print-stage {
     min-height: 60vh;

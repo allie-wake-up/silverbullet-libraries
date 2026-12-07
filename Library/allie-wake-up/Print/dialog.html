@@ -1,7 +1,9 @@
 <!--
   The Print dialog. ui.js loads this, fills in the values and the font list,
   and wires up the controls. Styles live in the space-style block on
-  Library/allie-wake-up/Print, using SilverBullet's theme variables.
+  Library/allie-wake-up/Print, using SilverBullet's theme variables; buttons,
+  selects and the checkbox use SilverBullet's own component classes (sb-*),
+  so they look like the Workbench's.
 
   data-stepper  the setting a slider row controls (limits come from engine.js)
   data-step     −1 or +1: one step down or up
@@ -17,33 +19,33 @@
     <div class="print-control" data-stepper="fontSize" data-decimals="0" data-unit="pt">
       <div class="print-label"><span>Font size</span><span class="print-value"></span></div>
       <div class="print-stepper">
-        <button class="print-step" data-step="-1" title="Decrease font size" aria-label="Decrease font size">−</button>
+        <button class="sb-button print-step" data-step="-1" title="Decrease font size" aria-label="Decrease font size">−</button>
         <input class="print-range" type="range" aria-label="Font size">
-        <button class="print-step" data-step="1" title="Increase font size" aria-label="Increase font size">+</button>
+        <button class="sb-button print-step" data-step="1" title="Increase font size" aria-label="Increase font size">+</button>
       </div>
     </div>
 
     <div class="print-control" data-stepper="lineHeight" data-decimals="2" data-unit="">
       <div class="print-label"><span>Line height</span><span class="print-value"></span></div>
       <div class="print-stepper">
-        <button class="print-step" data-step="-1" title="Decrease line height" aria-label="Decrease line height">−</button>
+        <button class="sb-button print-step" data-step="-1" title="Decrease line height" aria-label="Decrease line height">−</button>
         <input class="print-range" type="range" aria-label="Line height">
-        <button class="print-step" data-step="1" title="Increase line height" aria-label="Increase line height">+</button>
+        <button class="sb-button print-step" data-step="1" title="Increase line height" aria-label="Increase line height">+</button>
       </div>
     </div>
 
     <div class="print-control" data-stepper="margin" data-decimals="1" data-unit="in">
       <div class="print-label"><span>Margins</span><span class="print-value"></span></div>
       <div class="print-stepper">
-        <button class="print-step" data-step="-1" title="Decrease margins" aria-label="Decrease margins">−</button>
+        <button class="sb-button print-step" data-step="-1" title="Decrease margins" aria-label="Decrease margins">−</button>
         <input class="print-range" type="range" aria-label="Margins">
-        <button class="print-step" data-step="1" title="Increase margins" aria-label="Increase margins">+</button>
+        <button class="sb-button print-step" data-step="1" title="Increase margins" aria-label="Increase margins">+</button>
       </div>
     </div>
 
     <label class="print-control">
       <span class="print-label">Columns</span>
-      <select class="print-select" name="columns">
+      <select class="sb-select print-select" name="columns">
         <option value="1">1</option>
         <option value="2">2</option>
       </select>
@@ -51,12 +53,12 @@
 
     <label class="print-control">
       <span class="print-label">Font</span>
-      <select class="print-select" name="font"><!-- filled from fonts.available --></select>
+      <select class="sb-select print-select" name="font"><!-- filled from fonts.available --></select>
     </label>
 
     <label class="print-control">
       <span class="print-label">Paper</span>
-      <select class="print-select" name="paper">
+      <select class="sb-select print-select" name="paper">
         <option value="letter">Letter</option>
         <option value="a4">A4</option>
         <option value="legal">Legal</option>
@@ -64,12 +66,12 @@
     </label>
 
     <label class="print-check">
-      <input type="checkbox" name="showTitle">
+      <input class="sb-checkbox" type="checkbox" name="showTitle">
       <span>Show title</span>
     </label>
 
-    <button class="print-button" data-action="fit" hidden>Shrink to fit 1 page</button>
-    <button class="print-button" data-action="grow" hidden>Grow to fill page</button>
-    <button class="print-button print-primary" data-action="print">Print</button>
+    <button class="sb-button print-button" data-action="fit" hidden>Shrink to fit 1 page</button>
+    <button class="sb-button print-button" data-action="grow" hidden>Grow to fill page</button>
+    <button class="sb-button sb-button-primary print-button print-primary" data-action="print">Print</button>
   </div>
 </div>

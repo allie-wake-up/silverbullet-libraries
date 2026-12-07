@@ -75,7 +75,11 @@ export async function createDialog({ html, pageName, options, fonts = {}, mainDo
   function showState() {
     for (const row of root.querySelectorAll("[data-stepper]")) {
       const key = row.dataset.stepper;
-      row.querySelector(".print-range").value = String(state[key]);
+      const range = row.querySelector(".print-range");
+      const limit = LIMITS[key];
+      range.value = String(state[key]);
+      // How far along the slider is, for the filled part of its track.
+      range.style.setProperty("--print-fill", (100 * (state[key] - limit.min) / (limit.max - limit.min)) + "%");
       row.querySelector(".print-value").textContent = state[key].toFixed(Number(row.dataset.decimals)) + row.dataset.unit;
     }
     for (const select of root.querySelectorAll("select[name]")) select.value = String(state[select.name]);
@@ -112,8 +116,19 @@ export async function createDialog({ html, pageName, options, fonts = {}, mainDo
     };
   }
 
+  // The frame is its own document, so it doesn't inherit the page's
+  // scrollbar look: copy the theme's scrollbar color and the light/dark
+  // color scheme (which draws the native scrollbars when a theme sets no color).
+  function matchScrollbar() {
+    const page = mainDoc.defaultView.getComputedStyle(frame);
+    const frameRoot = frame.contentDocument.documentElement.style;
+    frameRoot.scrollbarColor = page.scrollbarColor;
+    frameRoot.colorScheme = page.colorScheme;
+  }
+
   function relayout() {
     if (!frameReady) return Promise.resolve();
+    matchScrollbar();
     return track(schedule(frame.contentDocument, html, layoutOptions()).then(showPageCount));
   }
 

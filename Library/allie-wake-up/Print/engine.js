@@ -111,6 +111,7 @@ body { background: var(--print-bg, #808080); }
   width: var(--print-w); height: var(--print-h);
   padding: var(--print-margin);
   background: #fff; color: #000;
+  color-scheme: light; /* paper is light even when the preview's scrollbars are dark */
   overflow: hidden; flex-shrink: 0;
   box-shadow: 0 2px 10px rgba(0, 0, 0, .45);
 }
@@ -153,6 +154,7 @@ body { background: var(--print-bg, #808080); }
 .content blockquote > p:last-child { margin-bottom: 0; }
 .content .hashtag, .content .sb-hashtag { color: inherit; background: none; }
 @media print {
+  html { color-scheme: light !important; }
   body { background: none; }
   #pages { display: block; gap: 0; padding: 0; }
   .page { box-shadow: none; break-after: page; }

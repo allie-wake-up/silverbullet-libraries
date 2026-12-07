@@ -397,6 +397,53 @@ test("test_ui_markup_comes_from_dialog_html", async () => {
     assert(tpl.content.querySelector(sel), `dialog.html lacks ${sel}`);
   }
 });
+test("test_ui_uses_silverbullet_component_classes", async () => {
+  const ui = await openDialog();
+  const has = (sel, cls) => [...ui.root.querySelectorAll(sel)].every((el) => el.classList.contains(cls)) && ui.root.querySelector(sel);
+  assert(has("[data-action=fit], [data-action=grow]", "sb-button"), "fit/grow not .sb-button");
+  assert(has("[data-action=print]", "sb-button-primary"), "print not .sb-button-primary");
+  assert(has("[data-step]", "sb-button"), "-/+ not .sb-button");
+  assert(has("select", "sb-select"), "selects not .sb-select");
+  assert(has("input[type=checkbox]", "sb-checkbox"), "checkbox not .sb-checkbox");
+  ui.close();
+});
+test("test_ui_frame_scrollbar_follows_page", async () => {
+  const html = document.documentElement;
+  html.style.scrollbarColor = "rgb(1, 2, 3) transparent";
+  try {
+    const ui = await openDialog();
+    const frameRoot = getComputedStyle(ui.frameDoc().documentElement);
+    assertEqual(frameRoot.scrollbarColor, getComputedStyle(html).scrollbarColor);
+    ui.close();
+  } finally {
+    html.style.scrollbarColor = "";
+  }
+});
+test("test_ui_frame_color_scheme_follows_page", async () => {
+  const html = document.documentElement;
+  html.style.colorScheme = "dark";
+  try {
+    const ui = await openDialog();
+    const doc = ui.frameDoc();
+    assertEqual(getComputedStyle(doc.documentElement).colorScheme, "dark");
+    // The paper itself (text, task checkboxes) stays light, as it prints.
+    assertEqual(getComputedStyle(doc.querySelector(".page")).colorScheme, "light");
+    ui.close();
+  } finally {
+    html.style.colorScheme = "";
+  }
+});
+test("test_ui_slider_fill_tracks_value", async () => {
+  const ui = await openDialog();
+  const range = ui.q("[data-stepper=fontSize] .print-range");
+  // 12pt on 6..36 is 20% of the way along.
+  assertEqual(range.style.getPropertyValue("--print-fill"), "20%");
+  ui.q("[data-stepper=fontSize] [data-step='1']").click();
+  await ui.settled();
+  // 13pt
+  assertEqual(range.style.getPropertyValue("--print-fill"), (100 * 7 / 30) + "%");
+  ui.close();
+});
 test("test_ui_labels_are_text_not_html", async () => {
   const ui = await openDialog({ fonts: { evil: { name: "<b>x</b>", family: "serif" } }, options: { font: "evil" } });
   assert(!ui.root.querySelector(".print-side b"), "font name injected as HTML");
