@@ -2,6 +2,7 @@ import { clampStep, normalizeOptions, LIMITS, DEFAULTS } from "../../Library/all
 import { stripFrontmatter, titleFromPageName, resolveImagePaths } from "../../Library/allie-wake-up/Print/src/text.ts";
 import { frameHtml, layout, fitDown, growUp, fontFaceCss, createScheduler, printFrame } from "../../Library/allie-wake-up/Print/ui/engine.ts";
 import { createDialog, fontChoices } from "/Library/allie-wake-up/Print/ui.js"; // the old UI, loaded unbundled until Task 4 replaces it
+import { workerTests } from "./worker.test.js";
 import { SONG_HTML, LONG_LIST, LONG_TABLE, LONG_CODE, LONG_PARA, BIG_IMG, LONG_DOC, LONG_CODE_BR, SB_SONG, SB_CONTIG_SONG, SB_LONG_PARA, SB_LONG_LIST, SB_TABLE, SB_NESTED, SB_PROSE, SB_QUOTE, SB_CODE, SB_TASK } from "./fixtures.js";
 
 // ---- tiny runner ----
@@ -455,6 +456,8 @@ test("test_ui_labels_are_text_not_html", async () => {
 // ---- run ----
 const out = document.getElementById("results");
 let failed = 0;
+workerTests(test, assert, assertEqual);
+
 // ?only=<substring> runs only the matching tests (for debugging).
 const only = new URLSearchParams(location.search).get("only");
 for (const [name, fn] of tests.filter(([n]) => !only || n.includes(only))) {
