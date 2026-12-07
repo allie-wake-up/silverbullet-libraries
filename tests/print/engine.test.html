@@ -4,7 +4,7 @@
 <body>
 <pre id="results"></pre>
 <script type="module">
-import("./engine.test.js" + location.search).catch((e) => {
+import("./build/engine.test.js").catch((e) => {
   document.getElementById("results").textContent += `FAIL load: ${e}\nDONE 1 failed`;
 });
 </script>

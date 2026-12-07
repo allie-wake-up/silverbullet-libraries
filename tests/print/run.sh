@@ -4,6 +4,8 @@ set -u
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 PORT="${PORT:-$(python3 -c 'import socket; s=socket.socket(); s.bind(("127.0.0.1", 0)); print(s.getsockname()[1])')}"
 cd "$ROOT"
+# The tests import the TypeScript sources; bundle them for the browser.
+node tests/print/bundle.mjs || { echo "DONE 1 failed (bundle)"; exit 1; }
 # http.server's default listen backlog (5) refuses connections when Chromium
 # fetches the module graph in parallel, so serve with a larger one.
 python3 -c '
@@ -17,7 +19,7 @@ SERVER=$!
 PROFILE="$(mktemp -d)"
 trap 'kill $SERVER 2>/dev/null; rm -rf "$PROFILE"' EXIT
 for _ in $(seq 50); do
-  curl -s -o /dev/null "http://127.0.0.1:$PORT/tests/print/engine.test.js" && break
+  curl -s -o /dev/null "http://127.0.0.1:$PORT/tests/print/engine.test.html" && break
   sleep 0.1
 done
 results() {
