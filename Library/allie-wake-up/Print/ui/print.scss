@@ -1,3 +1,169 @@
+// The Print dialog's styles, inside its panel. SilverBullet's component
+// styles (.sb-button, .sb-select, .sb-checkbox) and the space's theme come
+// first from panelStyles(); these only lay the dialog out.
+
+html,
+body {
+  height: 100%;
+  margin: 0;
+}
 #print-root {
+  height: 100%;
+}
+
+.print-root {
+  display: flex;
+  height: 100%;
   font-family: var(--ui-font);
+  color: var(--modal-color);
+}
+.print-stage {
+  flex: 1;
+  min-width: 0;
+  background: var(--root-background-color);
+}
+.print-frame {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border: 0;
+}
+.print-side {
+  width: 260px;
+  flex-shrink: 0;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 14px;
+  overflow-y: auto;
+  background: var(--modal-background-color);
+  color: var(--modal-color);
+  border-left: 1px solid var(--modal-border-color);
+}
+.print-control {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.print-label {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.85em;
+  opacity: 0.85;
+}
+.print-value {
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  opacity: 1;
+}
+.print-stepper {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+/* The sliders, drawn the same in Chrome and Firefox from the theme's colors:
+   the accent up to the value (--print-fill, kept by ui.js) and a faint
+   text color after it, with an accent handle ringed in the dialog's background. */
+.print-range {
+  --print-track: color-mix(in srgb, var(--modal-color) 25%, transparent);
+  -webkit-appearance: none;
+  appearance: none;
+  flex: 1;
+  min-width: 0;
+  height: 18px;
+  margin: 0;
+  background: transparent;
+  cursor: pointer;
+}
+.print-range::-webkit-slider-runnable-track {
+  height: 4px;
+  border-radius: 2px;
+  background: linear-gradient(to right,
+    var(--ui-accent-color) var(--print-fill, 0%),
+    var(--print-track) var(--print-fill, 0%));
+}
+.print-range::-moz-range-track {
+  height: 4px;
+  border-radius: 2px;
+  background: var(--print-track);
+}
+.print-range::-moz-range-progress {
+  height: 4px;
+  border-radius: 2px;
+  background: var(--ui-accent-color);
+}
+.print-range::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 14px;
+  height: 14px;
+  margin-top: -5px;
+  border-radius: 50%;
+  background: var(--ui-accent-color);
+  border: 2px solid var(--modal-background-color);
+  box-shadow: 0 0 0 1px var(--ui-accent-color);
+  box-sizing: border-box;
+}
+.print-range::-moz-range-thumb {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--ui-accent-color);
+  border: 2px solid var(--modal-background-color);
+  box-shadow: 0 0 0 1px var(--ui-accent-color);
+  box-sizing: border-box;
+}
+.print-range:focus-visible {
+  outline: none;
+}
+.print-range:focus-visible::-webkit-slider-thumb {
+  box-shadow: 0 0 0 1px var(--ui-accent-color), 0 0 0 4px var(--tone-accent-soft, transparent);
+}
+.print-range:focus-visible::-moz-range-thumb {
+  box-shadow: 0 0 0 1px var(--ui-accent-color), 0 0 0 4px var(--tone-accent-soft, transparent);
+}
+/* Buttons, selects and the checkbox are SilverBullet's sb-* components;
+   these only size and place them. */
+.print-side .print-step {
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  flex-shrink: 0;
+  font-size: 15px;
+  line-height: 1;
+}
+.print-select {
+  width: 100%;
+}
+.print-check {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+}
+.print-primary {
+  margin-top: auto;
+}
+.print-empty {
+  padding: 24px;
+}
+
+@media (max-width: 600px) {
+  /* The preview and the sidebar stack, so let the dialog scroll to Print. */
+  #print-root {
+    overflow-y: auto;
+  }
+  .print-root {
+    flex-direction: column;
+    height: auto;
+  }
+  .print-stage {
+    min-height: 60vh;
+  }
+  .print-side {
+    width: 100%;
+    border-left: 0;
+    border-top: 1px solid var(--modal-border-color);
+    overflow: visible;
+  }
 }

@@ -1,7 +1,9 @@
 import { clampStep, normalizeOptions, LIMITS, DEFAULTS } from "../../Library/allie-wake-up/Print/ui/options.ts";
 import { stripFrontmatter, titleFromPageName, resolveImagePaths } from "../../Library/allie-wake-up/Print/src/text.ts";
 import { frameHtml, layout, fitDown, growUp, fontFaceCss, createScheduler, printFrame } from "../../Library/allie-wake-up/Print/ui/engine.ts";
-import { createDialog, fontChoices } from "/Library/allie-wake-up/Print/ui.js"; // the old UI, loaded unbundled until Task 4 replaces it
+import { h, render } from "preact";
+import { App } from "../../Library/allie-wake-up/Print/ui/components/app.tsx";
+import { fontChoices } from "../../Library/allie-wake-up/Print/ui/fonts.ts";
 import { workerTests } from "./worker.test.js";
 import { SONG_HTML, LONG_LIST, LONG_TABLE, LONG_CODE, LONG_PARA, BIG_IMG, LONG_DOC, LONG_CODE_BR, SB_SONG, SB_CONTIG_SONG, SB_LONG_PARA, SB_LONG_LIST, SB_TABLE, SB_NESTED, SB_PROSE, SB_QUOTE, SB_CODE, SB_TASK } from "./fixtures.js";
 
@@ -299,7 +301,7 @@ test("test_fit_down_not_disturbed_by_concurrent_layout", async () => {
   assertEqual(raced, alone);
 });
 
-// ---- ui.js: the dialog, as plain DOM ----
+// ---- the dialog (Preact) ----
 const FONTS = {
   "system-serif": { name: "System serif", family: "ui-serif, Georgia, serif" },
   lora: { name: "Lora", family: "Lora, Georgia, serif" },
@@ -307,16 +309,19 @@ const FONTS = {
 };
 async function openDialog(extra = {}) {
   const prints = [];
-  const root = await createDialog({ html: SB_SONG, pageName: "Songs/Paper Lanterns", options: {}, fonts: FONTS, print: (w) => prints.push(w), ...extra });
+  let api;
+  const root = document.createElement("div");
   document.body.append(root);
-  await root.printDialog.settled();
+  render(h(App, { html: SB_SONG, pageName: "Songs/Paper Lanterns", options: {}, fonts: FONTS, print: (w) => prints.push(w), onDismiss: () => {}, onReady: (a) => { api = a; }, ...extra }), root);
+  for (let i = 0; !api && i < 100; i++) await new Promise((r) => setTimeout(r, 10));
+  await api.settled();
   const q = (sel) => root.querySelector(sel);
   const button = (text) => [...root.querySelectorAll("button")].find((b) => b.textContent.trim() === text);
   const frameDoc = () => q(".print-frame").contentDocument;
   const pages = () => frameDoc().querySelectorAll(".page").length;
   const values = () => [...root.querySelectorAll(".print-value")].map((v) => v.textContent);
-  const visible = (b) => !b.hidden;
-  return { root, q, button, frameDoc, pages, values, visible, prints, settled: () => root.printDialog.settled(), close: () => root.remove() };
+  const visible = (b) => !!b && !b.hidden;
+  return { root, q, button, frameDoc, pages, values, visible, prints, settled: () => api.settled(), close: () => { render(null, root); root.remove(); } };
 }
 test("test_ui_opens_with_defaults_and_shows_fit", async () => {
   const ui = await openDialog();
@@ -324,7 +329,7 @@ test("test_ui_opens_with_defaults_and_shows_fit", async () => {
   assertEqual(ui.values().join(" "), "12pt 1.35 0.6in");
   assert(ui.visible(ui.button("Shrink to fit 1 page")), "fit hidden at 2 pages");
   assert(!ui.visible(ui.button("Grow to fill page")), "grow shown at 2 pages");
-  assert(ui.root.classList.contains("print-root") && ui.q(".print-stage .print-frame") && ui.q(".print-side"), "structure");
+  assert(ui.q(".print-root .print-stage .print-frame") && ui.q(".print-root .print-side"), "structure");
   ui.close();
 });
 test("test_ui_fit_then_grow", async () => {
@@ -392,14 +397,6 @@ test("test_ui_print_waits_for_pending_layout", async () => {
   assert(ui.frameDoc().documentElement.style.getPropertyValue("--print-font-size") === "13pt", "printed before relayout");
   ui.close();
 });
-test("test_ui_markup_comes_from_dialog_html", async () => {
-  const res = await fetch("/Library/allie-wake-up/Print/dialog.html");
-  assert(res.ok, "dialog.html missing");
-  const tpl = document.createElement("template"); tpl.innerHTML = await res.text();
-  for (const sel of [".print-root", ".print-stage .print-frame", ".print-side", "[data-stepper=fontSize]", "[data-stepper=lineHeight]", "[data-stepper=margin]", "select[name=columns]", "select[name=font]", "select[name=paper]", "input[name=showTitle]", "[data-action=fit]", "[data-action=grow]", "[data-action=print]"]) {
-    assert(tpl.content.querySelector(sel), `dialog.html lacks ${sel}`);
-  }
-});
 test("test_ui_uses_silverbullet_component_classes", async () => {
   const ui = await openDialog();
   const has = (sel, cls) => [...ui.root.querySelectorAll(sel)].every((el) => el.classList.contains(cls)) && ui.root.querySelector(sel);
@@ -451,6 +448,28 @@ test("test_ui_labels_are_text_not_html", async () => {
   const ui = await openDialog({ fonts: { evil: { name: "<b>x</b>", family: "serif" } }, options: { font: "evil" } });
   assert(!ui.root.querySelector(".print-side b"), "font name injected as HTML");
   ui.close();
+});
+
+test("test_ui_escape_in_preview_dismisses", async () => {
+  let dismissed = 0;
+  const ui = await openDialog({ onDismiss: () => dismissed++ });
+  ui.frameDoc().dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+  ui.root.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+  assertEqual(dismissed, 2);
+  ui.close();
+});
+test("test_ui_fonts_come_from_dialog_document", async () => {
+  // In the plug the space's @font-face rules live in the panel's document,
+  // which the dialog is given as `doc`; the preview must get them from there.
+  const holder = document.createElement("iframe");
+  const loaded = new Promise((r) => holder.addEventListener("load", r, { once: true }));
+  holder.srcdoc = '<style>@font-face { font-family: "DocOnlyFont"; src: url("docfont.woff2"); }</style>';
+  document.body.append(holder);
+  await loaded;
+  const ui = await openDialog({ doc: holder.contentDocument, fonts: { ...FONTS, doconly: { name: "Doc only", family: "DocOnlyFont, serif" } }, options: { font: "doconly" } });
+  assert(ui.frameDoc().getElementById("print-fonts").textContent.includes("DocOnlyFont"), "font face not taken from the dialog's document");
+  ui.close();
+  holder.remove();
 });
 
 // ---- run ----

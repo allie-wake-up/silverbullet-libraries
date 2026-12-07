@@ -12,6 +12,5 @@ await esbuild.build({
   format: "esm",
   platform: "browser",
   target: "es2022",
-  external: ["/Library/*"], // the old ui.js, loaded as is next to its dialog.html
   logLevel: "warning",
 });
