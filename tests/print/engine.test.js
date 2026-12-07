@@ -540,6 +540,23 @@ test("test_dismiss_hands_closing_to_the_worker", async () => {
   assertEqual(calls.join(", "), "print.closePrint");
 });
 
+test("test_focused_dialog_root_draws_no_outline", async () => {
+  const holder = document.createElement("iframe");
+  const loaded = new Promise((r) => holder.addEventListener("load", r, { once: true }));
+  holder.srcdoc = '<div id="print-root" tabindex="-1"></div>';
+  document.body.append(holder);
+  await loaded;
+  const scss = await (await fetch("/Library/allie-wake-up/Print/ui/print.scss")).text();
+  const style = holder.contentDocument.createElement("style");
+  style.textContent = scss.replace(/^\s*\/\/.*$/gm, "");
+  holder.contentDocument.head.append(style);
+  const root = holder.contentDocument.getElementById("print-root");
+  root.focus();
+  assert(root.matches(":focus-visible"), "setup: root should show focus like after a key press");
+  assertEqual(holder.contentWindow.getComputedStyle(root).outlineStyle, "none");
+  holder.remove();
+});
+
 // ---- run ----
 const out = document.getElementById("results");
 let failed = 0;

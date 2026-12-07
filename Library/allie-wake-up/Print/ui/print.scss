@@ -10,6 +10,10 @@ body {
 #print-root {
   height: 100%;
 }
+// Focused on open only so Escape reaches the dialog; not a control to ring.
+#print-root:focus {
+  outline: none;
+}
 
 .print-root {
   display: flex;
