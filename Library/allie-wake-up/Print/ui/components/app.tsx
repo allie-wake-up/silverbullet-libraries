@@ -3,7 +3,7 @@ import type { PrintData } from "../../src/print_html.ts";
 import { titleFromPageName } from "../../src/text.ts";
 import { fontFaceCss, type LayoutOptions, printFrame } from "../engine.ts";
 import { fontChoices } from "../fonts.ts";
-import { dismiss, markModal } from "../host.ts";
+import { dismiss } from "../host.ts";
 import { clampStep, LIMITS, normalizeOptions, type PrintOptions, type SteppedKey } from "../options.ts";
 import { useEscape } from "../use_escape.ts";
 import { useThemeBackground } from "../use_theme_background.ts";
@@ -56,7 +56,6 @@ export function App({ html, pageName, options: configured, fonts, print = printF
 
   useEscape(doc.defaultView, onDismiss);
   useEscape(preview.frameDoc, onDismiss);
-  useEffect(() => markModal(doc, "print-modal"), [doc]);
   useEffect(() => onReady?.({ settled: preview.settled }), []);
 
   return (

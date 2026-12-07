@@ -66,32 +66,3 @@ config.define("print", {
   },
 })
 ```
-
-The styles below fit SilverBullet's modal to the dialog. The dialog marks its modal with `print-modal` while it's open, so they apply to Print only.
-
-```space-style
-/* Start below the top bar, as SilverBullet's other modals do: in SilverBullet
-   Desktop the top bar is a window drag region, which swallows clicks on ✕.
-   Size from the space around the modal rather than the window height, so
-   Print is never cut off. The :has() matches SilverBullet's own large-modal
-   rule, so these win over it. */
-.sb-modal.sb-modal-centered.print-modal:has(.sb-panel-view[data-modal-size]) {
-  top: calc(var(--sb-top-height, 55px) + var(--sb-standalone-top-offset, 0px) + 8px) !important;
-  bottom: 16px !important;
-  height: auto !important;
-  max-height: none !important;
-  -webkit-app-region: no-drag;
-}
-/* Leave the editor's bottom panel (vim's status line) visible below it. */
-html:has(.cm-panels-bottom) .sb-modal.sb-modal-centered.print-modal:has(.sb-panel-view[data-modal-size]) {
-  bottom: 40px !important;
-}
-.sb-modal.print-modal .sb-nav-root-modal.sb-nav-root-native:has(.sb-panel-view[data-modal-size]) {
-  box-sizing: border-box;
-  height: 100% !important;
-}
-/* SilverBullet draws a search icon in every modal's header; this one has no search. */
-.sb-modal.print-modal .sb-nav-header-row::before {
-  display: none;
-}
-```
