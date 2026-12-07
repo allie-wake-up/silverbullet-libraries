@@ -472,6 +472,42 @@ test("test_ui_fonts_come_from_dialog_document", async () => {
   holder.remove();
 });
 
+test("test_ui_marks_its_modal_while_open", async () => {
+  // The space-style on PLUG.md sizes the modal through this class; nothing
+  // else on SilverBullet's modal says which view it holds.
+  const modal = document.createElement("div");
+  modal.className = "sb-modal";
+  const holder = document.createElement("iframe");
+  modal.append(holder);
+  document.body.append(modal);
+  await new Promise((r) => { holder.addEventListener("load", r, { once: true }); holder.srcdoc = "<p></p>"; });
+  const ui = await openDialog({ doc: holder.contentDocument });
+  assert(modal.classList.contains("print-modal"), "modal not marked");
+  ui.close();
+  assert(!modal.classList.contains("print-modal"), "mark left behind");
+  modal.remove();
+});
+
+test("test_ui_follows_theme_changes", async () => {
+  // In the plug, SilverBullet applies the theme to the panel after it loads,
+  // and again whenever the theme changes; the preview must follow.
+  const holder = document.createElement("iframe");
+  const loaded = new Promise((r) => holder.addEventListener("load", r, { once: true }));
+  holder.srcdoc = "<p></p>";
+  document.body.append(holder);
+  await loaded;
+  const root = holder.contentDocument.documentElement;
+  const ui = await openDialog({ doc: holder.contentDocument });
+  const bg = () => ui.frameDoc().documentElement.style.getPropertyValue("--print-bg");
+  assertEqual(bg(), "");
+  root.style.setProperty("--root-background-color", "rgb(1, 2, 3)");
+  await new Promise((r) => setTimeout(r, 50));
+  await ui.settled();
+  assertEqual(bg(), "rgb(1, 2, 3)");
+  ui.close();
+  holder.remove();
+});
+
 // ---- run ----
 const out = document.getElementById("results");
 let failed = 0;

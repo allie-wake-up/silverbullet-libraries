@@ -3,9 +3,10 @@ import type { PrintData } from "../../src/print_html.ts";
 import { titleFromPageName } from "../../src/text.ts";
 import { fontFaceCss, type LayoutOptions, printFrame } from "../engine.ts";
 import { fontChoices } from "../fonts.ts";
-import { dismiss } from "../host.ts";
+import { dismiss, markModal } from "../host.ts";
 import { clampStep, LIMITS, normalizeOptions, type PrintOptions, type SteppedKey } from "../options.ts";
 import { useEscape } from "../use_escape.ts";
+import { useThemeBackground } from "../use_theme_background.ts";
 import { usePreview } from "../use_preview.ts";
 import { Preview } from "./preview.tsx";
 import { Sidebar } from "./sidebar.tsx";
@@ -37,6 +38,7 @@ export function App({ html, pageName, options: configured, fonts, print = printF
     return fontCache.get(key)!;
   };
 
+  const background = useThemeBackground(doc);
   const layoutOptions = useMemo((): LayoutOptions => {
     const font = fontFor(options.font);
     return {
@@ -44,14 +46,15 @@ export function App({ html, pageName, options: configured, fonts, print = printF
       fontFamily: font.family,
       fontCss: font.css,
       title: options.showTitle ? titleFromPageName(pageName) : undefined,
-      background: doc.defaultView!.getComputedStyle(doc.documentElement).getPropertyValue("--root-background-color").trim(),
+      background,
     };
-  }, [options]);
+  }, [options, background]);
 
   const preview = usePreview({ html, options: layoutOptions, print, onFontSize: (size) => set("fontSize", size) });
 
   useEscape(doc.defaultView, onDismiss);
   useEscape(preview.frameDoc, onDismiss);
+  useEffect(() => markModal(doc, "print-modal"), [doc]);
   useEffect(() => onReady?.({ settled: preview.settled }), []);
 
   return (

@@ -1,5 +1,20 @@
 Welcome to your new space!!!
 
+# Building the Print plug
+
+`Library/allie-wake-up/Print` is a SilverBullet plug written in TypeScript and
+Preact. Its compiled `print.plug.js` is committed, so installing the library
+needs no build. To change it, install [Node.js](https://nodejs.org/), then from
+the repository root:
+
+```shell
+npm install
+npm run build   # writes Library/allie-wake-up/Print/print.plug.js
+npm test        # the engine and dialog tests, in headless Chromium
+```
+
+Commit the rebuilt `print.plug.js` along with the source.
+
 # License
 
 Everything in this repository is licensed under the [MIT License](LICENSE),
