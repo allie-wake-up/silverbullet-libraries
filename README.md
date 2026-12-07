@@ -13,7 +13,8 @@ npm run build   # writes Library/allie-wake-up/Print/print.plug.js
 npm test        # the engine and dialog tests, in headless Chromium
 ```
 
-Commit the rebuilt `print.plug.js` along with the source.
+Commit the rebuilt `print.plug.js` along with the source. `npm run check:build`
+confirms the committed plug matches a fresh build.
 
 # License
 
