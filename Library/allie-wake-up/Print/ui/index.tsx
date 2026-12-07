@@ -1,6 +1,5 @@
-import { render } from "preact";
 import type { PrintData } from "../src/print_html.ts";
-import { App } from "./components/app.tsx";
+import { mountDialog } from "./mount.ts";
 
 declare const __PRINT: PrintData;
 
@@ -12,4 +11,4 @@ if (!root) throw new Error("print-root not found");
 root.setAttribute("tabindex", "-1");
 root.focus();
 
-render(<App {...__PRINT} />, root);
+mountDialog(root, __PRINT);

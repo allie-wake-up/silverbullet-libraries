@@ -19,3 +19,5 @@ functions:
     path: ./src/print.ts:showPrint
     command:
       name: "Print: Page"
+  closePrint:
+    path: ./src/print.ts:closePrint

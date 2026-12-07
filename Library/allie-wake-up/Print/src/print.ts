@@ -15,6 +15,14 @@ export async function showPrint() {
   await syscall("view.open", VIEW);
 }
 
+// Closes the Print modal and returns focus to the editor. The dialog calls
+// this here in the worker because it can't do it itself: SilverBullet won't
+// focus the editor while the modal is open, and closing it removes the dialog.
+export async function closePrint(ed: Pick<typeof editor, "hidePanel" | "focus"> = editor) {
+  await ed.hidePanel("modal");
+  await ed.focus();
+}
+
 // Builds the Print view's panel (declared on this function in the manifest)
 // for the page open in the editor.
 export async function printPanel(ctx: PanelViewContext): Promise<PanelViewResult> {

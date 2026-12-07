@@ -1,8 +1,9 @@
-import { editor } from "@silverbulletmd/silverbullet/syscalls";
+import { system } from "@silverbulletmd/silverbullet/syscalls";
 
-// Closes the Print modal.
-export async function dismiss(): Promise<void> {
-  await editor.hidePanel("modal");
+// Closes the Print modal and returns focus to the editor, as SilverBullet's
+// own modals do on Escape. The worker's closePrint does it: see there.
+export async function dismiss(host: Pick<typeof system, "invokeFunction"> = system): Promise<void> {
+  await host.invokeFunction("print.closePrint");
 }
 
 // Marks the SilverBullet modal this dialog sits in with `className` while it's

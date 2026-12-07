@@ -4,6 +4,8 @@ import { frameHtml, layout, fitDown, growUp, fontFaceCss, createScheduler, print
 import { h, render } from "preact";
 import { App } from "../../Library/allie-wake-up/Print/ui/components/app.tsx";
 import { fontChoices } from "../../Library/allie-wake-up/Print/ui/fonts.ts";
+import { mountDialog } from "../../Library/allie-wake-up/Print/ui/mount.ts";
+import { dismiss } from "../../Library/allie-wake-up/Print/ui/host.ts";
 import { workerTests } from "./worker.test.js";
 import { SONG_HTML, LONG_LIST, LONG_TABLE, LONG_CODE, LONG_PARA, BIG_IMG, LONG_DOC, LONG_CODE_BR, SB_SONG, SB_CONTIG_SONG, SB_LONG_PARA, SB_LONG_LIST, SB_TABLE, SB_NESTED, SB_PROSE, SB_QUOTE, SB_CODE, SB_TASK } from "./fixtures.js";
 
@@ -506,6 +508,36 @@ test("test_ui_follows_theme_changes", async () => {
   assertEqual(bg(), "rgb(1, 2, 3)");
   ui.close();
   holder.remove();
+});
+
+test("test_mount_waits_for_linked_font_styles", async () => {
+  // In the panel, SilverBullet's bundled fonts (Lora, Inter) come from a
+  // <link>ed stylesheet that is still loading when the dialog's script runs.
+  const holder = document.createElement("iframe");
+  const loaded = new Promise((r) => holder.addEventListener("load", r, { once: true }));
+  holder.srcdoc = "<p></p>";
+  document.body.append(holder);
+  await loaded;
+  const link = holder.contentDocument.createElement("link");
+  link.rel = "stylesheet";
+  link.href = new URL("/tests/print/linked-font.css?" + Date.now(), location.href).href; // fetched, so it loads later
+  holder.contentDocument.body.append(link);
+  const container = document.createElement("div");
+  document.body.append(container);
+  let api;
+  await mountDialog(container, { html: SB_SONG, pageName: "Songs/A", options: { font: "linked" }, fonts: { linked: { name: "Linked", family: "LinkedFont, serif" } }, print: () => {}, onDismiss: () => {}, onReady: (a) => { api = a; }, doc: holder.contentDocument });
+  for (let i = 0; !api && i < 100; i++) await new Promise((r) => setTimeout(r, 10));
+  await api.settled();
+  const fd = container.querySelector(".print-frame").contentDocument;
+  assert(fd.getElementById("print-fonts").textContent.includes("LinkedFont"), "linked @font-face missed");
+  render(null, container); container.remove(); holder.remove();
+});
+test("test_dismiss_hands_closing_to_the_worker", async () => {
+  // The panel can't refocus the editor itself: SilverBullet won't focus it
+  // while the modal is open, and once the modal closes the panel is gone.
+  const calls = [];
+  await dismiss({ invokeFunction: async (...args) => { calls.push(args.join(" ")); } });
+  assertEqual(calls.join(", "), "print.closePrint");
 });
 
 // ---- run ----

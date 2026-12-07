@@ -18,8 +18,10 @@ export type AppProps = PrintData & {
   onReady?: (api: { settled(): Promise<void> }) => void; // for tests
 };
 
+const closeDialog = () => dismiss();
+
 // The Print dialog: the paper preview and its sidebar.
-export function App({ html, pageName, options: configured, fonts, print = printFrame, doc = document, onDismiss = dismiss, onReady }: AppProps) {
+export function App({ html, pageName, options: configured, fonts, print = printFrame, doc = document, onDismiss = closeDialog, onReady }: AppProps) {
   const [options, setOptions] = useState<PrintOptions>(() => normalizeOptions(configured));
   const set = useCallback(<K extends keyof PrintOptions>(key: K, value: PrintOptions[K]) =>
     setOptions((o) => ({ ...o, [key]: value })), []);
