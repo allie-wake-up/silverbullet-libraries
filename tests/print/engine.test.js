@@ -31,7 +31,7 @@ import {
 } from "./fixtures.js";
 
 describe("layout engine", () => {
-  it("song_two_pages_at_12pt", async () => {
+  it("song two pages at 12pt", async () => {
     const d = await makeFrame();
     expect(
       await layout(d, SONG_HTML, { ...DEFAULTS, fontFamily: "Georgia, serif" }),
@@ -44,7 +44,8 @@ describe("layout engine", () => {
       }),
     ).toBe(1);
   });
-  it("heading_never_ends_page", async () => {
+
+  it("heading never ends page", async () => {
     const d = await makeFrame();
     for (const fs of [10, 11, 12, 13, 14, 16, 18, 20]) {
       await layout(d, SONG_HTML, {
@@ -60,7 +61,8 @@ describe("layout engine", () => {
       }
     }
   });
-  it("page_box_size_and_page_rule", async () => {
+
+  it("page box size and page rule", async () => {
     const d = await makeFrame();
     await layout(d, SONG_HTML, {
       ...DEFAULTS,
@@ -81,7 +83,8 @@ describe("layout engine", () => {
       "@page margin",
     ).toBeTruthy();
   });
-  it("two_columns_fit_song", async () => {
+
+  it("two columns fit song", async () => {
     const d = await makeFrame();
     expect(
       await layout(d, SONG_HTML, {
@@ -91,7 +94,8 @@ describe("layout engine", () => {
       }),
     ).toBe(1);
   });
-  it("headings_scale_with_font_size", async () => {
+
+  it("headings scale with font size", async () => {
     const d = await makeFrame();
     await layout(d, SONG_HTML, {
       ...DEFAULTS,
@@ -106,7 +110,8 @@ describe("layout engine", () => {
       `h1 ${h1}px`,
     ).toBeTruthy();
   });
-  it("title_added_when_set", async () => {
+
+  it("title added when set", async () => {
     const d = await makeFrame();
     await layout(d, "<p>body</p>", {
       ...DEFAULTS,
@@ -119,11 +124,13 @@ describe("layout engine", () => {
     await layout(d, "<p>body</p>", { ...DEFAULTS, fontFamily: "serif" });
     expect(d.querySelector(".content").firstElementChild.tagName).toBe("P");
   });
-  it("empty_html_one_page", async () => {
+
+  it("empty html one page", async () => {
     const d = await makeFrame();
     expect(await layout(d, "", { ...DEFAULTS, fontFamily: "serif" })).toBe(1);
   });
-  it("paper_ignores_theme", async () => {
+
+  it("paper ignores theme", async () => {
     const d = await makeFrame();
     await layout(d, '<p><a href="x">link</a></p>', {
       ...DEFAULTS,
@@ -137,7 +144,7 @@ describe("layout engine", () => {
     expect(getComputedStyle(d.body).backgroundColor).toBe("rgb(20, 20, 20)");
   });
 
-  it("no_content_lost", async () => {
+  it("no content lost", async () => {
     const d = await makeFrame();
     for (const [name, html] of Object.entries({
       LONG_LIST,
@@ -170,14 +177,16 @@ describe("layout engine", () => {
       }
     }
   });
-  it("table_parts_repeat_header", async () => {
+
+  it("table parts repeat header", async () => {
     const d = await makeFrame();
     await layout(d, LONG_TABLE, { ...DEFAULTS, fontFamily: "serif" });
     for (const t of d.querySelectorAll(".content table")) {
       expect(t.querySelector("thead"), "part without thead").toBeTruthy();
     }
   });
-  it("ordered_list_numbering_continues", async () => {
+
+  it("ordered list numbering continues", async () => {
     const d = await makeFrame();
     await layout(d, LONG_LIST.replace(/ul>/g, "ol>"), {
       ...DEFAULTS,
@@ -188,7 +197,8 @@ describe("layout engine", () => {
       parts[0].children.length + 1,
     );
   });
-  it("big_image_scaled_to_page", async () => {
+
+  it("big image scaled to page", async () => {
     const d = await makeFrame();
     expect(await layout(d, BIG_IMG, { ...DEFAULTS, fontFamily: "serif" })).toBe(
       1,
@@ -201,25 +211,29 @@ describe("layout engine", () => {
       "image taller than page",
     ).toBeTruthy();
   });
-  it("long_document_paginates", async () => {
+
+  it("long document paginates", async () => {
     const d = await makeFrame();
     const n = await layout(d, LONG_DOC, { ...DEFAULTS, fontFamily: "serif" });
     expect(n).toBeGreaterThan(30);
   });
-  it("fit_down_reaches_one_page", async () => {
+
+  it("fit down reaches one page", async () => {
     const d = await makeFrame();
     const o = { ...DEFAULTS, fontSize: 14, fontFamily: "Georgia, serif" };
     const s = await fitDown(d, SONG_HTML, o);
     expect(await layout(d, SONG_HTML, { ...o, fontSize: s })).toBe(1);
     expect(await layout(d, SONG_HTML, { ...o, fontSize: s + 1 })).toBe(2);
   });
-  it("fit_down_stops_at_min", async () => {
+
+  it("fit down stops at min", async () => {
     const d = await makeFrame();
     expect(
       await fitDown(d, LONG_DOC, { ...DEFAULTS, fontFamily: "serif" }),
     ).toBe(6);
   });
-  it("grow_up_fills_page", async () => {
+
+  it("grow up fills page", async () => {
     const d = await makeFrame();
     const o = { ...DEFAULTS, fontFamily: "Georgia, serif" };
     const short = "<h1>Short</h1><p>a<br>b<br>c<br>d</p>";
@@ -230,7 +244,8 @@ describe("layout engine", () => {
       expect(await layout(d, short, { ...o, fontSize: s + 1 })).toBe(2);
     }
   });
-  it("font_face_css_from_faces", () => {
+
+  it("font face css from faces", () => {
     const css = fontFaceCss(document, {
       family: "CommitMono, ui-monospace, mono",
       faces: [{ src: "Library/x/CM-400.otf", weight: 400 }],
@@ -245,7 +260,8 @@ describe("layout engine", () => {
     ).toBeTruthy();
     expect(css.includes("font-weight: 400"), css).toBeTruthy();
   });
-  it("font_face_css_copied_from_main_document", () => {
+
+  it("font face css copied from main document", () => {
     const st = document.createElement("style");
     st.textContent =
       '@font-face { font-family: "Lora"; src: url("fonts/lora.woff2"); }';
@@ -258,7 +274,8 @@ describe("layout engine", () => {
     expect(fontFaceCss(document, { family: "Nope, serif" })).toBe("");
     st.remove();
   });
-  it("layout_waits_for_fonts", async () => {
+
+  it("layout waits for fonts", async () => {
     const d = await makeFrame();
     let waited = false;
     const orig = Object.getOwnPropertyDescriptor(d.fonts.__proto__, "ready");
@@ -275,7 +292,8 @@ describe("layout engine", () => {
     });
     expect(waited, "layout did not await fonts.ready").toBeTruthy();
   });
-  it("scheduler_coalesces", async () => {
+
+  it("scheduler coalesces", async () => {
     let runs = 0,
       last;
     const s = createScheduler(async (v) => {
@@ -288,7 +306,8 @@ describe("layout engine", () => {
     expect(last).toBe(3);
     expect(JSON.stringify(r)).toBe("[3,3,3]");
   });
-  it("scheduler_runs_without_animation_frames", async () => {
+
+  it("scheduler runs without animation frames", async () => {
     // Background tabs (and headless Chromium) may never fire requestAnimationFrame.
     const raf = window.requestAnimationFrame;
     window.requestAnimationFrame = () => 0;
@@ -303,7 +322,8 @@ describe("layout engine", () => {
       window.requestAnimationFrame = raf;
     }
   });
-  it("print_frame_focuses_then_prints", () => {
+
+  it("print frame focuses then prints", () => {
     const calls = [];
     printFrame({
       focus: () => calls.push("focus"),
@@ -312,7 +332,7 @@ describe("layout engine", () => {
     expect(calls.join(",")).toBe("focus,print");
   });
 
-  it("br_code_block_splits_by_line", async () => {
+  it("br code block splits by line", async () => {
     const d = await makeFrame();
     await layout(d, LONG_CODE_BR, { ...DEFAULTS, fontFamily: "serif" });
     const parts = [...d.querySelectorAll(".content pre")];
@@ -322,7 +342,8 @@ describe("layout engine", () => {
       "part starts with a blank line",
     ).toBeTruthy();
   });
-  it("sb_output_no_overflow_no_loss", async () => {
+
+  it("sb output no overflow no loss", async () => {
     const d = await makeFrame();
     const fixtures = {
       SB_SONG,
@@ -360,7 +381,8 @@ describe("layout engine", () => {
       }
     }
   });
-  it("sb_song_two_pages_at_12pt", async () => {
+
+  it("sb song two pages at 12pt", async () => {
     const d = await makeFrame();
     expect(
       await layout(d, SB_SONG, { ...DEFAULTS, fontFamily: "Georgia, serif" }),
@@ -373,7 +395,8 @@ describe("layout engine", () => {
       }),
     ).toBe(1);
   });
-  it("sb_block_separators_dropped", async () => {
+
+  it("sb block separators dropped", async () => {
     const d = await makeFrame();
     await layout(d, SB_SONG, { ...DEFAULTS, fontFamily: "serif" });
     for (const c of d.querySelectorAll(".content")) {
@@ -387,7 +410,8 @@ describe("layout engine", () => {
       ).toBeTruthy();
     }
   });
-  it("grow_contiguous_paragraph", async () => {
+
+  it("grow contiguous paragraph", async () => {
     const d = await makeFrame();
     const o = { ...DEFAULTS, fontFamily: "Georgia, serif" };
     const s = await growUp(d, SB_CONTIG_SONG, o);
@@ -395,7 +419,8 @@ describe("layout engine", () => {
     noOverflow(d, "grown");
     expect(await layout(d, SB_CONTIG_SONG, { ...o, fontSize: s + 1 })).toBe(2);
   });
-  it("continued_list_item_not_renumbered", async () => {
+
+  it("continued list item not renumbered", async () => {
     const d = await makeFrame();
     await layout(
       d,
@@ -418,7 +443,8 @@ describe("layout engine", () => {
       "After keeps number 2",
     ).toBe(2);
   });
-  it("task_ref_link_not_printed", async () => {
+
+  it("task ref link not printed", async () => {
     const d = await makeFrame();
     await layout(d, SB_TASK, { ...DEFAULTS, fontFamily: "serif" });
     const text = d.querySelector(".content").textContent;
@@ -429,7 +455,8 @@ describe("layout engine", () => {
       "task item shows a bullet",
     ).toBe("none");
   });
-  it("page_html_sanitized", async () => {
+
+  it("page html sanitized", async () => {
     const d = await makeFrame();
     window.__printXss = 0;
     await layout(
@@ -446,7 +473,8 @@ describe("layout engine", () => {
     ).toBeTruthy();
     expect(content.textContent.includes("kept"), "safe text lost").toBeTruthy();
   });
-  it("big_image_scaled_below_title", async () => {
+
+  it("big image scaled below title", async () => {
     const d = await makeFrame();
     await layout(d, BIG_IMG, {
       ...DEFAULTS,
@@ -461,7 +489,8 @@ describe("layout engine", () => {
       "image clipped below the title",
     ).toBeTruthy();
   });
-  it("fit_down_not_disturbed_by_concurrent_layout", async () => {
+
+  it("fit down not disturbed by concurrent layout", async () => {
     const d = await makeFrame();
     const o = {
       ...DEFAULTS,

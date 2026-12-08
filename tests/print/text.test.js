@@ -6,18 +6,21 @@ import {
 } from "../../Library/allie-wake-up/Print/src/text.ts";
 
 describe("text", () => {
-  it("strip_frontmatter", () => {
+  it("strip frontmatter", () => {
     expect(stripFrontmatter("---\ntags: song\n---\n# Hi\n")).toBe("# Hi\n");
     expect(stripFrontmatter("# Hi\n---\nx\n---\n")).toBe("# Hi\n---\nx\n---\n");
   });
-  it("strip_frontmatter_only", () => {
+
+  it("strip frontmatter only", () => {
     expect(stripFrontmatter("---\na: 1\n---\n").trim()).toBe("");
   });
-  it("title_from_page_name", () => {
+
+  it("title from page name", () => {
     expect(titleFromPageName("Songs/Paper Lanterns")).toBe("Paper Lanterns");
     expect(titleFromPageName("Index")).toBe("Index");
   });
-  it("resolve_image_paths_relative_to_page_folder", () => {
+
+  it("resolve image paths relative to page folder", () => {
     expect(resolveImagePaths("![dot](dot.svg)", "Tests/Mixed")).toBe(
       "![dot](Tests/dot.svg)",
     );

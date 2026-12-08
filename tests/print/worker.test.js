@@ -6,7 +6,7 @@ import {
 } from "../../Library/allie-wake-up/Print/src/print.ts";
 
 describe("worker side", () => {
-  it("panel_script_round_trips_data", () => {
+  it("panel script round trips data", () => {
     const data = {
       html: "<p>a</script>b c ${x}</p>",
       pageName: "Songs/A",
@@ -17,12 +17,14 @@ describe("worker side", () => {
     new Function(script)();
     expect(globalThis.__seen).toEqual(data);
   });
-  it("panel_without_page_says_open_a_page", async () => {
+
+  it("panel without page says open a page", async () => {
     expect(await printPanel({ page: "" })).toEqual({
       error: "Open a page to print.",
     });
   });
-  it("close_print_hides_then_focuses_editor", async () => {
+
+  it("close print hides then focuses editor", async () => {
     // focus is ignored while the modal is open, so it must come second.
     const calls = [];
     await closePrint({

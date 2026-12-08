@@ -7,17 +7,19 @@ import {
 } from "../../Library/allie-wake-up/Print/ui/options.ts";
 
 describe("options", () => {
-  it("clamp_step", () => {
+  it("clamp step", () => {
     expect(clampStep(0.6 + 0.1, LIMITS.margin)).toBe(0.7);
     expect(clampStep(1.35 + 0.05, LIMITS.lineHeight)).toBe(1.4);
     expect(clampStep(99, LIMITS.fontSize)).toBe(36);
     expect(clampStep(0.1, LIMITS.margin)).toBe(0.2);
     expect(clampStep(12.4, LIMITS.fontSize)).toBe(12);
   });
-  it("normalize_defaults", () => {
+
+  it("normalize defaults", () => {
     expect(JSON.stringify(normalizeOptions({}))).toBe(JSON.stringify(DEFAULTS));
   });
-  it("normalize_garbage", () => {
+
+  it("normalize garbage", () => {
     const o = normalizeOptions({
       fontSize: 99,
       paper: "tabloid",

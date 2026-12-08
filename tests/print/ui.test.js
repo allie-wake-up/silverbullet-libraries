@@ -70,7 +70,8 @@ describe("print dialog", () => {
       },
     };
   }
-  it("ui_opens_with_defaults_and_shows_fit", async () => {
+
+  it("ui opens with defaults and shows fit", async () => {
     const ui = await openDialog();
     expect(ui.pages()).toBe(2);
     expect(ui.values().join(" ")).toBe("12pt 1.35 0.6in");
@@ -89,7 +90,8 @@ describe("print dialog", () => {
     ).toBeTruthy();
     ui.close();
   });
-  it("ui_fit_then_grow", async () => {
+
+  it("ui fit then grow", async () => {
     const ui = await openDialog();
     ui.button("Shrink to fit 1 page").click();
     await ui.settled();
@@ -106,7 +108,8 @@ describe("print dialog", () => {
     expect(ui.pages()).toBe(1);
     ui.close();
   });
-  it("ui_steppers_step_and_stop_at_limits", async () => {
+
+  it("ui steppers step and stop at limits", async () => {
     const ui = await openDialog();
     const [, fontPlus, , lhPlus, mMinus] = [
       ...ui.root.querySelectorAll(".print-step"),
@@ -130,7 +133,8 @@ describe("print dialog", () => {
     expect(ui.values()[0]).toBe("10pt");
     ui.close();
   });
-  it("ui_selects_and_title_change_layout", async () => {
+
+  it("ui selects and title change layout", async () => {
     const ui = await openDialog();
     const [cols, font, paper] = [...ui.root.querySelectorAll(".print-select")];
     const change = async (sel, v) => {
@@ -163,7 +167,8 @@ describe("print dialog", () => {
     );
     ui.close();
   });
-  it("ui_starts_from_configured_options", async () => {
+
+  it("ui starts from configured options", async () => {
     const ui = await openDialog({
       options: {
         fontSize: 99,
@@ -191,7 +196,8 @@ describe("print dialog", () => {
     ).toBeTruthy();
     ui.close();
   });
-  it("ui_font_choices_sorted_with_free_form", () => {
+
+  it("ui font choices sorted with free form", () => {
     expect(
       fontChoices(FONTS, "lora")
         .map((f) => f.name)
@@ -203,7 +209,8 @@ describe("print dialog", () => {
         .join(","),
     ).toBe("Comic Sans MS,commitmono,lora,system-serif");
   });
-  it("ui_print_waits_for_pending_layout", async () => {
+
+  it("ui print waits for pending layout", async () => {
     const ui = await openDialog();
     const [, fontPlus] = [...ui.root.querySelectorAll(".print-step")];
     fontPlus.click();
@@ -219,7 +226,8 @@ describe("print dialog", () => {
     ).toBeTruthy();
     ui.close();
   });
-  it("ui_uses_silverbullet_component_classes", async () => {
+
+  it("ui uses silverbullet component classes", async () => {
     const ui = await openDialog();
     const has = (sel, cls) =>
       [...ui.root.querySelectorAll(sel)].every((el) =>
@@ -241,7 +249,8 @@ describe("print dialog", () => {
     ).toBeTruthy();
     ui.close();
   });
-  it("ui_frame_scrollbar_follows_page", async () => {
+
+  it("ui frame scrollbar follows page", async () => {
     const html = document.documentElement;
     html.style.scrollbarColor = "rgb(1, 2, 3) transparent";
     try {
@@ -255,7 +264,8 @@ describe("print dialog", () => {
       html.style.scrollbarColor = "";
     }
   });
-  it("ui_frame_color_scheme_follows_page", async () => {
+
+  it("ui frame color scheme follows page", async () => {
     const html = document.documentElement;
     html.style.colorScheme = "dark";
     try {
@@ -271,7 +281,8 @@ describe("print dialog", () => {
       html.style.colorScheme = "";
     }
   });
-  it("ui_slider_fill_tracks_value", async () => {
+
+  it("ui slider fill tracks value", async () => {
     const ui = await openDialog();
     const range = ui.q("[data-stepper=fontSize] .print-range");
     // 12pt on 6..36 is 20% of the way along.
@@ -284,7 +295,8 @@ describe("print dialog", () => {
     );
     ui.close();
   });
-  it("ui_labels_are_text_not_html", async () => {
+
+  it("ui labels are text not html", async () => {
     const ui = await openDialog({
       fonts: { evil: { name: "<b>x</b>", family: "serif" } },
       options: { font: "evil" },
@@ -296,7 +308,7 @@ describe("print dialog", () => {
     ui.close();
   });
 
-  it("ui_escape_in_preview_dismisses", async () => {
+  it("ui escape in preview dismisses", async () => {
     let dismissed = 0;
     const ui = await openDialog({ onDismiss: () => dismissed++ });
     ui.frameDoc().dispatchEvent(
@@ -308,7 +320,8 @@ describe("print dialog", () => {
     expect(dismissed).toBe(2);
     ui.close();
   });
-  it("ui_fonts_come_from_dialog_document", async () => {
+
+  it("ui fonts come from dialog document", async () => {
     // In the plug the space's @font-face rules live in the panel's document,
     // which the dialog is given as `doc`; the preview must get them from there.
     const holder = document.createElement("iframe");
@@ -338,7 +351,7 @@ describe("print dialog", () => {
     holder.remove();
   });
 
-  it("ui_follows_theme_changes", async () => {
+  it("ui follows theme changes", async () => {
     // In the plug, SilverBullet applies the theme to the panel after it loads,
     // and again whenever the theme changes; the preview must follow.
     const holder = document.createElement("iframe");
@@ -361,7 +374,7 @@ describe("print dialog", () => {
     holder.remove();
   });
 
-  it("mount_waits_for_linked_font_styles", async () => {
+  it("mount waits for linked font styles", async () => {
     // In the panel, SilverBullet's bundled fonts (Lora, Inter) come from a
     // <link>ed stylesheet that is still loading when the dialog's script runs.
     const holder = document.createElement("iframe");
@@ -406,7 +419,8 @@ describe("print dialog", () => {
     container.remove();
     holder.remove();
   });
-  it("dismiss_hands_closing_to_the_worker", async () => {
+
+  it("dismiss hands closing to the worker", async () => {
     // The panel can't refocus the editor itself: SilverBullet won't focus it
     // while the modal is open, and once the modal closes the panel is gone.
     const calls = [];
@@ -418,7 +432,7 @@ describe("print dialog", () => {
     expect(calls.join(", ")).toBe("print.closePrint");
   });
 
-  it("focused_dialog_root_draws_no_outline", async () => {
+  it("focused dialog root draws no outline", async () => {
     const holder = document.createElement("iframe");
     const loaded = new Promise((r) =>
       holder.addEventListener("load", r, { once: true }),
