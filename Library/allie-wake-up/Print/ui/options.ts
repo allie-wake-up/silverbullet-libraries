@@ -46,7 +46,8 @@ function decimals(step: number): number {
 // Round to the nearest step from min, clamp, and drop float drift.
 // Non-numbers return NaN so callers can substitute a default.
 export function clampStep(value: unknown, limit: Limit): number {
-  const v = typeof value === "string" && value.trim() !== "" ? Number(value) : value;
+  const v =
+    typeof value === "string" && value.trim() !== "" ? Number(value) : value;
   if (typeof v !== "number" || !Number.isFinite(v)) return NaN;
   const steps = Math.round((v - limit.min) / limit.step);
   const rounded = limit.min + steps * limit.step;
@@ -56,7 +57,10 @@ export function clampStep(value: unknown, limit: Limit): number {
 
 // Any configured value (from config.get("print")) as valid options.
 export function normalizeOptions(raw: unknown): PrintOptions {
-  const r = (raw && typeof raw === "object" ? raw : {}) as Record<string, unknown>;
+  const r = (raw && typeof raw === "object" ? raw : {}) as Record<
+    string,
+    unknown
+  >;
   const o: PrintOptions = { ...DEFAULTS };
   for (const key of Object.keys(LIMITS) as SteppedKey[]) {
     if (r[key] === undefined || r[key] === null) continue;
@@ -66,7 +70,8 @@ export function normalizeOptions(raw: unknown): PrintOptions {
   o.columns = Number(r.columns) === 2 ? 2 : 1;
   const paper = typeof r.paper === "string" ? r.paper.toLowerCase() : "";
   o.paper = Object.hasOwn(PAPERS, paper) ? (paper as PaperKey) : DEFAULTS.paper;
-  if (r.showTitle !== undefined && r.showTitle !== null) o.showTitle = !!r.showTitle;
+  if (r.showTitle !== undefined && r.showTitle !== null)
+    o.showTitle = !!r.showTitle;
   if (typeof r.font === "string" && r.font.trim() !== "") o.font = r.font;
   return o;
 }

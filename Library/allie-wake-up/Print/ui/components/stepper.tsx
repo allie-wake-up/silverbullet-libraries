@@ -2,7 +2,16 @@ import type { Limit, SteppedKey } from "../options.ts";
 import { clampStep } from "../options.ts";
 
 // A setting with a slider and − / + buttons that move it one step.
-export function Stepper({ name, label, value, limit, decimals, unit, onChange, onStep }: {
+export function Stepper({
+  name,
+  label,
+  value,
+  limit,
+  decimals,
+  unit,
+  onChange,
+  onStep,
+}: {
   name: SteppedKey;
   label: string;
   value: number;
@@ -22,7 +31,15 @@ export function Stepper({ name, label, value, limit, decimals, unit, onChange, o
         <span class="print-value">{value.toFixed(decimals) + unit}</span>
       </div>
       <div class="print-stepper">
-        <button class="sb-button print-step" data-step="-1" title={`Decrease ${lower}`} aria-label={`Decrease ${lower}`} onClick={() => onStep(-1)}>−</button>
+        <button
+          class="sb-button print-step"
+          data-step="-1"
+          title={`Decrease ${lower}`}
+          aria-label={`Decrease ${lower}`}
+          onClick={() => onStep(-1)}
+        >
+          −
+        </button>
         <input
           class="print-range"
           type="range"
@@ -32,9 +49,19 @@ export function Stepper({ name, label, value, limit, decimals, unit, onChange, o
           step={limit.step}
           value={String(value)}
           style={{ "--print-fill": fill }}
-          onInput={(e) => onChange(clampStep(Number(e.currentTarget.value), limit))}
+          onInput={(e) =>
+            onChange(clampStep(Number(e.currentTarget.value), limit))
+          }
         />
-        <button class="sb-button print-step" data-step="1" title={`Increase ${lower}`} aria-label={`Increase ${lower}`} onClick={() => onStep(1)}>+</button>
+        <button
+          class="sb-button print-step"
+          data-step="1"
+          title={`Increase ${lower}`}
+          aria-label={`Increase ${lower}`}
+          onClick={() => onStep(1)}
+        >
+          +
+        </button>
       </div>
     </div>
   );

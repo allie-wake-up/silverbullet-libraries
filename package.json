@@ -5,13 +5,15 @@
   "scripts": {
     "build": "plug-compile Library/allie-wake-up/Print/print.plug.yaml --dist Library/allie-wake-up/Print",
     "test": "bash tests/print/run.sh",
-    "check:build": "npm run build && node scripts/check-print-build.mjs"
+    "check:build": "npm run build && node scripts/check-print-build.mjs",
+    "format": "prettier --write \"Library/allie-wake-up/Print/{src,ui}/**/*.{ts,tsx}\""
   },
   "dependencies": {
     "@silverbulletmd/silverbullet": "^3.0.0",
     "preact": "^10.25.0"
   },
   "devDependencies": {
-    "esbuild": "^0.28.2"
+    "esbuild": "^0.28.2",
+    "prettier": "^3.10.2"
   }
 }

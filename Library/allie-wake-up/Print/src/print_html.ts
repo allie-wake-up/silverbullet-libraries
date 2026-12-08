@@ -18,7 +18,9 @@ export function panelScript(data: PrintData, bundle: string): string {
   return `var __PRINT = ${JSON.stringify(data)};\n${bundle}`;
 }
 
-export async function buildPrintHtml(data: PrintData): Promise<{ html: string; script: string }> {
+export async function buildPrintHtml(
+  data: PrintData,
+): Promise<{ html: string; script: string }> {
   const [preamble, css, bundle] = await Promise.all([
     // SilverBullet's component styles (.sb-*) and the space's styles, so the
     // dialog is themed; our own CSS follows so it takes precedence.

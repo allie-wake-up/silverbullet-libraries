@@ -2,7 +2,14 @@
 // rendered HTML out into fixed-size pages inside a frame document, which is
 // both the preview and the thing that gets printed.
 
-import { clampStep, DEFAULTS, LIMITS, normalizeOptions, PAPERS, type PrintOptions } from "./options.ts";
+import {
+  clampStep,
+  DEFAULTS,
+  LIMITS,
+  normalizeOptions,
+  PAPERS,
+  type PrintOptions,
+} from "./options.ts";
 
 // What layout needs beyond the settings: the resolved font, its @font-face
 // rules, the optional title, and the preview's background color.
@@ -104,9 +111,10 @@ export function frameHtml() {
 
 const HEADING = /^H[1-6]$/;
 
-
 function overflows(c: Element): boolean {
-  return c.scrollHeight > c.clientHeight + 1 || c.scrollWidth > c.clientWidth + 1;
+  return (
+    c.scrollHeight > c.clientHeight + 1 || c.scrollWidth > c.clientWidth + 1
+  );
 }
 
 function applyOptions(doc: Document, o: Resolved) {
@@ -115,17 +123,22 @@ function applyOptions(doc: Document, o: Resolved) {
   s.setProperty("--print-w", `${paper.w}in`);
   s.setProperty("--print-h", `${paper.h}in`);
   s.setProperty("--print-margin", `${o.margin}in`);
-  s.setProperty("--print-content-h", `${Number((paper.h - 2 * o.margin).toFixed(4))}in`);
+  s.setProperty(
+    "--print-content-h",
+    `${Number((paper.h - 2 * o.margin).toFixed(4))}in`,
+  );
   s.setProperty("--print-font-size", `${o.fontSize}pt`);
   s.setProperty("--print-line-height", String(o.lineHeight));
   s.setProperty("--print-font", o.fontFamily || "serif");
   if (o.background) s.setProperty("--print-bg", o.background);
   else s.removeProperty("--print-bg");
-  doc.getElementById("print-page")!.textContent = `@page { size: ${paper.css}; margin: 0 }`;
+  doc.getElementById("print-page")!.textContent =
+    `@page { size: ${paper.css}; margin: 0 }`;
 }
 
 // Top-level blocks of the source, with stray text wrapped in paragraphs.
-const INLINE = /^(SPAN|A|B|I|EM|STRONG|CODE|IMG|BR|SMALL|SUB|SUP|MARK|S|U|INPUT|LABEL|KBD)$/;
+const INLINE =
+  /^(SPAN|A|B|I|EM|STRONG|CODE|IMG|BR|SMALL|SUB|SUP|MARK|S|U|INPUT|LABEL|KBD)$/;
 
 // SilverBullet's markdownToHtml renders paragraphs as <span class="p"> with
 // <br/> line breaks, separates blocks with top-level <br/>, and gives expanded
@@ -137,19 +150,26 @@ function normalizeSource(root: HTMLElement) {
     p.append(...span.childNodes);
     span.replaceWith(p);
   }
-  for (const task of root.querySelectorAll(".sb-task[data-external-task-ref]")) {
+  for (const task of root.querySelectorAll(
+    ".sb-task[data-external-task-ref]",
+  )) {
     const ref = task.getAttribute("data-external-task-ref");
     for (const a of task.querySelectorAll(":scope > a.wiki-link")) {
       if (a.getAttribute("data-ref") !== ref) continue;
       const next = a.nextSibling;
       a.remove();
-      if (next && next.nodeType === 3) next.textContent = next.textContent!.replace(/^\s+/, "");
+      if (next && next.nodeType === 3)
+        next.textContent = next.textContent!.replace(/^\s+/, "");
     }
   }
 }
 
 // Top-level blocks of the source, with stray inline content wrapped in paragraphs.
-function sourceBlocks(doc: Document, html: string, title?: string): HTMLElement[] {
+function sourceBlocks(
+  doc: Document,
+  html: string,
+  title?: string,
+): HTMLElement[] {
   const src = doc.createElement("div");
   src.innerHTML = html || "";
   normalizeSource(src);
@@ -166,7 +186,10 @@ function sourceBlocks(doc: Document, html: string, title?: string): HTMLElement[
     } else if (node.nodeType === 1 && !INLINE.test(node.tagName)) {
       loose = null;
       blocks.push(node);
-    } else if (node.nodeType === 1 || (node.nodeType === 3 && node.textContent!.trim() !== "")) {
+    } else if (
+      node.nodeType === 1 ||
+      (node.nodeType === 3 && node.textContent!.trim() !== "")
+    ) {
       if (!loose) {
         loose = doc.createElement("p");
         blocks.push(loose);
@@ -190,7 +213,12 @@ function canSplit(block: Element): boolean {
 // Containers worth splitting to fill the rest of a page, rather than moving whole.
 function isContainer(el: Element): boolean {
   if (/^(UL|OL|BLOCKQUOTE|TABLE|PRE)$/.test(el.tagName)) return true;
-  return el.tagName === "LI" && !!el.querySelector(":scope > ul, :scope > ol, :scope > blockquote, :scope > pre, :scope > table");
+  return (
+    el.tagName === "LI" &&
+    !!el.querySelector(
+      ":scope > ul, :scope > ol, :scope > blockquote, :scope > pre, :scope > table",
+    )
+  );
 }
 
 function lineUnits(p: Element): Unit[] {
@@ -278,7 +306,12 @@ function unitsOf(doc: Document, block: Element, words: boolean): Unit[] {
   if (tag === "P") return words ? wordUnits(doc, block) : lineUnits(block);
   if (tag === "TABLE") {
     const rows = [...block.children].flatMap((el): Node[] =>
-      el.tagName === "TBODY" ? [...el.childNodes] : el.tagName === "TR" ? [el] : []);
+      el.tagName === "TBODY"
+        ? [...el.childNodes]
+        : el.tagName === "TR"
+          ? [el]
+          : [],
+    );
     return blockUnits(rows);
   }
   if (tag === "PRE") {
@@ -286,7 +319,9 @@ function unitsOf(doc: Document, block: Element, words: boolean): Unit[] {
     const holder = targetOf(doc, block);
     if (holder.querySelector("br")) return lineUnits(holder);
     const lines = block.textContent!.replace(/\n$/, "").split("\n");
-    return lines.map((line, i) => [doc.createTextNode(i < lines.length - 1 ? line + "\n" : line)]);
+    return lines.map((line, i) => [
+      doc.createTextNode(i < lines.length - 1 ? line + "\n" : line),
+    ]);
   }
   return blockUnits([...block.childNodes]); // UL, OL, BLOCKQUOTE, LI
 }
@@ -296,14 +331,21 @@ function olStart(el: Element): number {
 }
 
 function countItems(units: Unit[]): number {
-  return units.filter((u) => u.some((n) => n.nodeType === 1 && (n as Element).tagName === "LI")).length;
+  return units.filter((u) =>
+    u.some((n) => n.nodeType === 1 && (n as Element).tagName === "LI"),
+  ).length;
 }
 
 // Replace block (in content, overflowing) with its largest first part that
 // fits. Returns the rest as a new block, FITS if the whole block fits after
 // all, or null (block left untouched) if not even one unit fits.
 // allowWords lets a paragraph break inside a line, for a fresh page only.
-function splitInto(content: HTMLElement, block: HTMLElement, allowWords: boolean, words = false): SplitResult {
+function splitInto(
+  content: HTMLElement,
+  block: HTMLElement,
+  allowWords: boolean,
+  words = false,
+): SplitResult {
   const doc = content.ownerDocument;
   if (!canSplit(block)) return null;
   const units = unitsOf(doc, block, words);
@@ -320,7 +362,8 @@ function splitInto(content: HTMLElement, block: HTMLElement, allowWords: boolean
   };
   const fits = (n: number) => {
     target.replaceChildren();
-    for (const u of units.slice(0, n)) target.append(...u.map((x) => x.cloneNode(true)));
+    for (const u of units.slice(0, n))
+      target.append(...u.map((x) => x.cloneNode(true)));
     trimTrailingBreak(part);
     return !overflows(content);
   };
@@ -366,7 +409,10 @@ function splitInto(content: HTMLElement, block: HTMLElement, allowWords: boolean
       if (inner.tagName === "LI") inner.classList.add("print-cont");
       if (block.tagName === "OL") {
         // The continued item keeps its own (hidden) number.
-        rest.setAttribute("start", String(olStart(block) + countItems(units.slice(0, lo))));
+        rest.setAttribute(
+          "start",
+          String(olStart(block) + countItems(units.slice(0, lo))),
+        );
       }
       return rest;
     }
@@ -387,7 +433,11 @@ function splitInto(content: HTMLElement, block: HTMLElement, allowWords: boolean
   const rest = emptyCopy(doc, block);
   const restTarget = targetOf(doc, rest);
   for (const u of units.slice(lo)) restTarget.append(...u);
-  if (block.tagName === "OL") rest.setAttribute("start", String(olStart(block) + countItems(units.slice(0, lo))));
+  if (block.tagName === "OL")
+    rest.setAttribute(
+      "start",
+      String(olStart(block) + countItems(units.slice(0, lo))),
+    );
   return rest;
 }
 
@@ -395,14 +445,21 @@ function trimTrailingBreak(part: Element) {
   if (part.tagName !== "P" && part.tagName !== "PRE") return;
   const holder = part.querySelector(":scope > code") || part;
   let last = holder.lastChild;
-  while (last && last.nodeType === 3 && last.textContent!.trim() === "") last = last.previousSibling;
-  if (last && last.nodeType === 1 && (last as Element).tagName === "BR") (last as Element).remove();
+  while (last && last.nodeType === 3 && last.textContent!.trim() === "")
+    last = last.previousSibling;
+  if (last && last.nodeType === 1 && (last as Element).tagName === "BR")
+    (last as Element).remove();
 }
 
 // An unsplittable block on a fresh page: scale an image down to the room left.
 function scaleToFit(content: HTMLElement, block: HTMLElement) {
-  const imgs = block.tagName === "IMG" ? [block as HTMLImageElement] : [...block.querySelectorAll("img")];
-  const onlyImage = block.tagName === "IMG" || (imgs.length === 1 && block.textContent!.trim() === "");
+  const imgs =
+    block.tagName === "IMG"
+      ? [block as HTMLImageElement]
+      : [...block.querySelectorAll("img")];
+  const onlyImage =
+    block.tagName === "IMG" ||
+    (imgs.length === 1 && block.textContent!.trim() === "");
   if (!onlyImage) return;
   const img = imgs[0];
   // Everything on the page except the image itself: headings above it, margins.
@@ -413,11 +470,23 @@ function scaleToFit(content: HTMLElement, block: HTMLElement) {
 }
 
 // Wait (briefly) for images so their size is known when measuring.
-function imagesReady(blocks: HTMLElement[], timeoutMs = 3000): Promise<unknown> {
-  const imgs = blocks.flatMap((b) => (b.tagName === "IMG" ? [b as HTMLImageElement] : [...b.querySelectorAll("img")]));
-  const pending = imgs.filter((i) => !i.complete).map((i) => i.decode().catch(() => {}));
+function imagesReady(
+  blocks: HTMLElement[],
+  timeoutMs = 3000,
+): Promise<unknown> {
+  const imgs = blocks.flatMap((b) =>
+    b.tagName === "IMG"
+      ? [b as HTMLImageElement]
+      : [...b.querySelectorAll("img")],
+  );
+  const pending = imgs
+    .filter((i) => !i.complete)
+    .map((i) => i.decode().catch(() => {}));
   if (!pending.length) return Promise.resolve();
-  return Promise.race([Promise.all(pending), new Promise((r) => setTimeout(r, timeoutMs))]);
+  return Promise.race([
+    Promise.all(pending),
+    new Promise((r) => setTimeout(r, timeoutMs)),
+  ]);
 }
 
 // One layout at a time per frame document: fit and grow run several layouts
@@ -426,17 +495,32 @@ const locks = new WeakMap<Document, Promise<unknown>>();
 function withLock<T>(doc: Document, fn: () => Promise<T>): Promise<T> {
   const prev = locks.get(doc) || Promise.resolve();
   const run = prev.then(fn, fn);
-  locks.set(doc, run.catch(() => {}));
+  locks.set(
+    doc,
+    run.catch(() => {}),
+  );
   return run;
 }
 
 // Lay out html into pages in doc (a frameHtml() document). Returns the page count.
-export function layout(doc: Document, html: string, opts: LayoutOptions): Promise<number> {
+export function layout(
+  doc: Document,
+  html: string,
+  opts: LayoutOptions,
+): Promise<number> {
   return withLock(doc, () => layoutNow(doc, html, opts));
 }
 
-async function layoutNow(doc: Document, html: string, opts: LayoutOptions): Promise<number> {
-  const o: Resolved = { ...normalizeOptions(opts), fontFamily: opts?.fontFamily, background: opts?.background };
+async function layoutNow(
+  doc: Document,
+  html: string,
+  opts: LayoutOptions,
+): Promise<number> {
+  const o: Resolved = {
+    ...normalizeOptions(opts),
+    fontFamily: opts?.fontFamily,
+    background: opts?.background,
+  };
   const fontsEl = doc.getElementById("print-fonts")!;
   const fontCss = opts?.fontCss || "";
   if (fontsEl.textContent !== fontCss) fontsEl.textContent = fontCss;
@@ -444,8 +528,11 @@ async function layoutNow(doc: Document, html: string, opts: LayoutOptions): Prom
     // Faces load lazily; ask for the ones the body text uses before measuring.
     const fam = primaryFamily(o.fontFamily);
     if (fam) {
-      await Promise.all(["", "bold ", "italic ", "italic bold "].map((v) =>
-        doc.fonts.load(`${v}16px "${fam}"`).catch(() => {})));
+      await Promise.all(
+        ["", "bold ", "italic ", "italic bold "].map((v) =>
+          doc.fonts.load(`${v}16px "${fam}"`).catch(() => {}),
+        ),
+      );
     }
     await doc.fonts.ready;
   }
@@ -471,7 +558,8 @@ async function layoutNow(doc: Document, html: string, opts: LayoutOptions): Prom
 
   let content = newPage();
   // A page is "fresh" when everything on it before the block is a heading.
-  const fresh = (c: HTMLElement, block: HTMLElement) => [...c.children].every((el) => el === block || HEADING.test(el.tagName));
+  const fresh = (c: HTMLElement, block: HTMLElement) =>
+    [...c.children].every((el) => el === block || HEADING.test(el.tagName));
   // Rests of split blocks always start a fresh page. They go straight to
   // splitInto, which measures only what fits, instead of laying out the
   // whole remainder just to find that it overflows.
@@ -500,7 +588,10 @@ async function layoutNow(doc: Document, html: string, opts: LayoutOptions): Prom
       // Rules 1 and 2: move the block, and any headings right before it, to a new page.
       block.remove();
       const carry: Element[] = [];
-      while (content.lastElementChild && HEADING.test(content.lastElementChild.tagName)) {
+      while (
+        content.lastElementChild &&
+        HEADING.test(content.lastElementChild.tagName)
+      ) {
         carry.unshift(content.lastElementChild);
         content.lastElementChild.remove();
       }
@@ -545,7 +636,11 @@ async function layoutNow(doc: Document, html: string, opts: LayoutOptions): Prom
 
 // Largest size, stepping down from opts.fontSize, that lays out on 1 page;
 // the minimum if none does. Leaves the frame laid out at the returned size.
-export function fitDown(doc: Document, html: string, opts: LayoutOptions): Promise<number> {
+export function fitDown(
+  doc: Document,
+  html: string,
+  opts: LayoutOptions,
+): Promise<number> {
   return withLock(doc, async () => {
     const { min, step } = LIMITS.fontSize;
     let size = clampStep(opts.fontSize, LIMITS.fontSize);
@@ -560,7 +655,11 @@ export function fitDown(doc: Document, html: string, opts: LayoutOptions): Promi
 
 // Largest size, stepping up from opts.fontSize, that still lays out on 1 page,
 // capped at the maximum. Leaves the frame laid out at the returned size.
-export function growUp(doc: Document, html: string, opts: LayoutOptions): Promise<number> {
+export function growUp(
+  doc: Document,
+  html: string,
+  opts: LayoutOptions,
+): Promise<number> {
   return withLock(doc, async () => {
     const { max, step } = LIMITS.fontSize;
     let size = clampStep(opts.fontSize, LIMITS.fontSize);
@@ -578,28 +677,42 @@ export function growUp(doc: Document, html: string, opts: LayoutOptions): Promis
 // ---------------------------------------------------------------------------
 // Fonts
 
-const FONT_FORMATS: Record<string, string> = { woff2: "woff2", woff: "woff", ttf: "truetype", otf: "opentype" };
+const FONT_FORMATS: Record<string, string> = {
+  woff2: "woff2",
+  woff: "woff",
+  ttf: "truetype",
+  otf: "opentype",
+};
 
 function primaryFamily(stack: string | null | undefined): string {
-  return String(stack ?? "").split(",")[0].trim().replace(/^['"]|['"]$/g, "");
+  return String(stack ?? "")
+    .split(",")[0]
+    .trim()
+    .replace(/^['"]|['"]$/g, "");
 }
 
 function absolutizeUrls(cssText: string, base: string): string {
-  return cssText.replace(/url\(\s*(['"]?)([^'")]+)\1\s*\)/g, (whole, _q, url: string) => {
-    if (/^(data|blob):/i.test(url)) return whole;
-    try {
-      return `url("${new URL(url, base).href}")`;
-    } catch {
-      return whole;
-    }
-  });
+  return cssText.replace(
+    /url\(\s*(['"]?)([^'")]+)\1\s*\)/g,
+    (whole, _q, url: string) => {
+      if (/^(data|blob):/i.test(url)) return whole;
+      try {
+        return `url("${new URL(url, base).href}")`;
+      } catch {
+        return whole;
+      }
+    },
+  );
 }
 
 // @font-face CSS that makes `font` render inside the frame.
 // Fonts with `faces` get rules for those space files, the way SilverBullet
 // builds them (<base>.fs/<path>). Bundled fonts have no faces, so their rules
 // are copied from the main document's stylesheets.
-export function fontFaceCss(mainDoc: Document, font: FontEntry | undefined): string {
+export function fontFaceCss(
+  mainDoc: Document,
+  font: FontEntry | undefined,
+): string {
   const family = primaryFamily(font?.family);
   if (!family) return "";
   const base = mainDoc.baseURI.replace(/\/*$/, "/");
@@ -611,8 +724,13 @@ export function fontFaceCss(mainDoc: Document, font: FontEntry | undefined): str
         const path = src.split("/").map(encodeURIComponent).join("/");
         const url = new URL(`.fs/${path}`, base).href;
         const ext = src.split(".").pop()!.toLowerCase();
-        const format = FONT_FORMATS[ext] ? ` format("${FONT_FORMATS[ext]}")` : "";
-        const weight = Number.isFinite(Number(face.weight)) && face.weight != null ? Number(face.weight) : 400;
+        const format = FONT_FORMATS[ext]
+          ? ` format("${FONT_FORMATS[ext]}")`
+          : "";
+        const weight =
+          Number.isFinite(Number(face.weight)) && face.weight != null
+            ? Number(face.weight)
+            : 400;
         const style = face.style === "italic" ? "italic" : "normal";
         return `@font-face { font-family: "${family}"; src: url("${url}")${format}; font-weight: ${weight}; font-style: ${style}; }`;
       })
@@ -631,11 +749,19 @@ export function fontFaceCss(mainDoc: Document, font: FontEntry | undefined): str
   return rules.join("\n");
 }
 
-function collectFontFaces(cssRules: CSSRuleList, family: string, base: string, out: string[]) {
+function collectFontFaces(
+  cssRules: CSSRuleList,
+  family: string,
+  base: string,
+  out: string[],
+) {
   for (const rule of cssRules) {
     if (rule.constructor.name === "CSSFontFaceRule" || rule.type === 5) {
-      const fam = primaryFamily((rule as CSSFontFaceRule).style.getPropertyValue("font-family"));
-      if (fam.toLowerCase() === family.toLowerCase()) out.push(absolutizeUrls(rule.cssText, base));
+      const fam = primaryFamily(
+        (rule as CSSFontFaceRule).style.getPropertyValue("font-family"),
+      );
+      if (fam.toLowerCase() === family.toLowerCase())
+        out.push(absolutizeUrls(rule.cssText, base));
     } else if ((rule as CSSGroupingRule).cssRules) {
       collectFontFaces((rule as CSSGroupingRule).cssRules, family, base, out); // @media, @supports, @layer
     }
@@ -647,7 +773,9 @@ function collectFontFaces(cssRules: CSSRuleList, family: string, base: string, o
 
 // Coalesce calls into at most one run per animation frame, using the latest
 // arguments. Every caller's promise settles with the run that included its call.
-export function createScheduler<A extends unknown[], R>(fn: (...args: A) => Promise<R>): (...args: A) => Promise<R> {
+export function createScheduler<A extends unknown[], R>(
+  fn: (...args: A) => Promise<R>,
+): (...args: A) => Promise<R> {
   // Next animation frame, or a short timer when frames don't come (a
   // background tab, headless browsers), whichever is first.
   const frame = (cb: () => void) => {

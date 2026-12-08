@@ -1,11 +1,29 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "preact/hooks";
-import { createScheduler, fitDown, frameHtml, growUp, layout, type LayoutOptions } from "./engine.ts";
+import {
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "preact/hooks";
+import {
+  createScheduler,
+  fitDown,
+  frameHtml,
+  growUp,
+  layout,
+  type LayoutOptions,
+} from "./engine.ts";
 
 type Resize = typeof fitDown;
 
 // The preview frame and everything that lays it out: relayout when the
 // options change, fit and grow, print, and a settled() for tests.
-export function usePreview({ html, options, print, onFontSize }: {
+export function usePreview({
+  html,
+  options,
+  print,
+  onFontSize,
+}: {
   html: string;
   options: LayoutOptions;
   print: (w: Window) => void;
@@ -63,17 +81,22 @@ export function usePreview({ html, options, print, onFontSize }: {
   const resize = (fn: Resize) => {
     if (resizing.current || !frameDoc) return;
     resizing.current = true;
-    track(fn(frameDoc, html, latest.current)
-      .then(onFontSize)
-      .finally(() => { resizing.current = false; }));
+    track(
+      fn(frameDoc, html, latest.current)
+        .then(onFontSize)
+        .finally(() => {
+          resizing.current = false;
+        }),
+    );
   };
 
   // Finish any pending layout, fit or grow first, so the print is complete.
-  const printNow = () => track(
-    Promise.allSettled([...pending.current])
-      .then(relayout)
-      .then(() => print(frameRef.current!.contentWindow!)),
-  );
+  const printNow = () =>
+    track(
+      Promise.allSettled([...pending.current])
+        .then(relayout)
+        .then(() => print(frameRef.current!.contentWindow!)),
+    );
 
   // Resolves once the frame has loaded and nothing is pending.
   const settled = async () => {
