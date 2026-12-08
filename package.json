@@ -6,6 +6,7 @@
     "build": "plug-compile Library/allie-wake-up/Print/print.plug.yaml --dist Library/allie-wake-up/Print",
     "test": "vitest run --project unit --project browser",
     "test:watch": "vitest --project unit --project browser",
+    "perf": "vitest run --config vitest.perf.config.mts",
     "check:build": "npm run build && node scripts/check-print-build.mjs",
     "format": "prettier --write \"**/*.{ts,mts,tsx,js,jsx,html,css}\"",
     "lint": "eslint ."
