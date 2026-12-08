@@ -6,7 +6,7 @@
     "build": "plug-compile Library/allie-wake-up/Print/print.plug.yaml --dist Library/allie-wake-up/Print",
     "test": "bash tests/print/run.sh",
     "check:build": "npm run build && node scripts/check-print-build.mjs",
-    "format": "prettier --write \"**/*.{ts,tsx,js,jsx,html,css}\"",
+    "format": "prettier --write \"**/*.{ts,mts,tsx,js,jsx,html,css}\"",
     "lint": "eslint ."
   },
   "dependencies": {
@@ -21,6 +21,7 @@
     "globals": "^17.15.0",
     "prettier": "^3.10.2",
     "typescript": "^6.0.3",
-    "typescript-eslint": "^8.75.0"
+    "typescript-eslint": "^8.75.0",
+    "vitest": "^5.1.2"
   }
 }

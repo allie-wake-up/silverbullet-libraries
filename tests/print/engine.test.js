@@ -1,14 +1,4 @@
-import {
-  clampStep,
-  normalizeOptions,
-  LIMITS,
-  DEFAULTS,
-} from "../../Library/allie-wake-up/Print/ui/options.ts";
-import {
-  stripFrontmatter,
-  titleFromPageName,
-  resolveImagePaths,
-} from "../../Library/allie-wake-up/Print/src/text.ts";
+import { DEFAULTS } from "../../Library/allie-wake-up/Print/ui/options.ts";
 import {
   frameHtml,
   layout,
@@ -23,7 +13,6 @@ import { App } from "../../Library/allie-wake-up/Print/ui/components/app.tsx";
 import { fontChoices } from "../../Library/allie-wake-up/Print/ui/fonts.ts";
 import { mountDialog } from "../../Library/allie-wake-up/Print/ui/mount.ts";
 import { dismiss } from "../../Library/allie-wake-up/Print/ui/host.ts";
-import { workerTests } from "./worker.test.js";
 import {
   SONG_HTML,
   LONG_LIST,
@@ -64,42 +53,6 @@ function assertEqual(actual, expected, msg) {
 }
 
 // ---- Task 1 ----
-test("test_clamp_step", () => {
-  assertEqual(clampStep(0.6 + 0.1, LIMITS.margin), 0.7);
-  assertEqual(clampStep(1.35 + 0.05, LIMITS.lineHeight), 1.4);
-  assertEqual(clampStep(99, LIMITS.fontSize), 36);
-  assertEqual(clampStep(0.1, LIMITS.margin), 0.2);
-  assertEqual(clampStep(12.4, LIMITS.fontSize), 12);
-});
-test("test_normalize_defaults", () =>
-  assertEqual(JSON.stringify(normalizeOptions({})), JSON.stringify(DEFAULTS)));
-test("test_normalize_garbage", () => {
-  const o = normalizeOptions({
-    fontSize: 99,
-    paper: "tabloid",
-    columns: 3,
-    lineHeight: "big",
-    showTitle: "yes",
-    font: "",
-  });
-  assertEqual(o.fontSize, 36);
-  assertEqual(o.paper, "letter");
-  assertEqual(o.columns, 1);
-  assertEqual(o.lineHeight, 1.35);
-  assertEqual(o.showTitle, true);
-  assertEqual(o.font, "system-serif");
-});
-test("test_strip_frontmatter", () => {
-  assertEqual(stripFrontmatter("---\ntags: song\n---\n# Hi\n"), "# Hi\n");
-  assertEqual(stripFrontmatter("# Hi\n---\nx\n---\n"), "# Hi\n---\nx\n---\n");
-});
-test("test_strip_frontmatter_only", () =>
-  assertEqual(stripFrontmatter("---\na: 1\n---\n").trim(), ""));
-test("test_title_from_page_name", () => {
-  assertEqual(titleFromPageName("Songs/Paper Lanterns"), "Paper Lanterns");
-  assertEqual(titleFromPageName("Index"), "Index");
-});
-
 // ---- Task 2 ----
 async function makeFrame() {
   const f = document.createElement("iframe");
@@ -405,29 +358,6 @@ test("test_br_code_block_splits_by_line", async () => {
     "part starts with a blank line",
   );
 });
-test("test_resolve_image_paths_relative_to_page_folder", () => {
-  assertEqual(
-    resolveImagePaths("![dot](dot.svg)", "Tests/Mixed"),
-    "![dot](Tests/dot.svg)",
-  );
-  assertEqual(
-    resolveImagePaths('![a](img/x.png "t")', "A/B/Page"),
-    '![a](A/B/img/x.png "t")',
-  );
-  assertEqual(
-    resolveImagePaths(
-      "![a](/abs.png) ![b](https://x.org/y.png) ![c](<sp ace.png>)",
-      "F/P",
-    ),
-    "![a](/abs.png) ![b](https://x.org/y.png) ![c](<F/sp ace.png>)",
-  );
-  assertEqual(resolveImagePaths("![dot](dot.svg)", "Index"), "![dot](dot.svg)");
-  assertEqual(
-    resolveImagePaths("```\n![x](y.png)\n```\n![x](y.png)", "F/P"),
-    "```\n![x](y.png)\n```\n![x](F/y.png)",
-  );
-});
-
 // ---- Final review fixes: real SilverBullet output ----
 const noOverflow = (d, name) => {
   for (const c of d.querySelectorAll(".content")) {
@@ -1030,7 +960,6 @@ test("test_focused_dialog_root_draws_no_outline", async () => {
 // ---- run ----
 const out = document.getElementById("results");
 let failed = 0;
-workerTests(test, assert, assertEqual);
 
 // ?only=<substring> runs only the matching tests (for debugging).
 const only = new URLSearchParams(location.search).get("only");
