@@ -46,8 +46,6 @@ The styles below apply to all six themes: Everforest selection and tag colors, p
   --modal-hint-background-color: var(--everforest-statusline1);
   --modal-hint-color: var(--everforest-bg0);
 
-  --editor-code-background-color: var(--everforest-bg1);
-  --editor-frontmatter-background-color: var(--everforest-bg1);
   --editor-widget-background-color: var(--everforest-bg1);
   --editor-table-head-background-color: var(--everforest-bg2);
   --editor-table-even-background-color: var(--everforest-bg1);

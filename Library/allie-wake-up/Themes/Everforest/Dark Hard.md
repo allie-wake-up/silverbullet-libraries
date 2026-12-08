@@ -42,7 +42,7 @@ html {
   --root-background-color: var(--everforest-bg0);
   --root-color: var(--everforest-fg);
   --subtle-color: var(--everforest-grey1);
-  --subtle-background-color: var(--everforest-bg2);
+  --subtle-background-color: var(--everforest-bg1);
   --ui-surface-section-background-color: var(--everforest-bg0);
   --ui-surface-border-color: var(--everforest-bg2);
 

@@ -5,3 +5,4 @@ node_modules/
 Library/allie-wake-up/Print/assets/
 .vitest/
 docs
+__pycache__

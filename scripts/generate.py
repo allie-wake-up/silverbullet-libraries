@@ -89,7 +89,7 @@ MAPPING_COMMON = [
         ("--root-background-color", v("bg0")),
         ("--root-color", v("fg")),
         ("--subtle-color", v("grey1")),
-        ("--subtle-background-color", v("bg2")),
+        ("--subtle-background-color", v("bg1")),
         ("--ui-surface-section-background-color", v("bg0")),
         ("--ui-surface-border-color", None),  # per scheme
     ]),
@@ -199,6 +199,7 @@ def library_page() -> str:
         for s in SCHEMES for c in CONTRASTS
     )
     return f"""---
+name: {PAGE_PREFIX}
 tags: meta/library
 description: "Everforest, a green-based warm and soft color scheme, as six themes: dark and light at hard, medium and soft contrast."
 files:
@@ -235,8 +236,6 @@ The styles below apply to all six themes: Everforest selection and tag colors, p
   --modal-hint-background-color: var(--everforest-statusline1);
   --modal-hint-color: var(--everforest-bg0);
 
-  --editor-code-background-color: var(--everforest-bg1);
-  --editor-frontmatter-background-color: var(--everforest-bg1);
   --editor-widget-background-color: var(--everforest-bg1);
   --editor-table-head-background-color: var(--everforest-bg2);
   --editor-table-even-background-color: var(--everforest-bg1);
