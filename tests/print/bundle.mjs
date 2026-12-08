@@ -6,7 +6,9 @@ import path from "node:path";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 await esbuild.build({
-  entryPoints: ["engine.test.js", "engine.perf.js"].map((f) => path.join(here, f)),
+  entryPoints: ["engine.test.js", "engine.perf.js"].map((f) =>
+    path.join(here, f),
+  ),
   outdir: path.join(here, "build"),
   bundle: true,
   format: "esm",

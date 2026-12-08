@@ -4,7 +4,8 @@
   "private": true,
   "scripts": {
     "build": "plug-compile Library/allie-wake-up/Print/print.plug.yaml --dist Library/allie-wake-up/Print",
-    "test": "bash tests/print/run.sh",
+    "test": "vitest run --project unit --project browser",
+    "test:watch": "vitest --project unit --project browser",
     "check:build": "npm run build && node scripts/check-print-build.mjs",
     "format": "prettier --write \"**/*.{ts,mts,tsx,js,jsx,html,css}\"",
     "lint": "eslint ."
@@ -16,9 +17,11 @@
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
+    "@vitest/browser-playwright": "^5.1.2",
     "esbuild": "^0.28.2",
     "eslint": "^10.16.0",
     "globals": "^17.15.0",
+    "playwright": "^1.65.2",
     "prettier": "^3.10.2",
     "typescript": "^6.0.3",
     "typescript-eslint": "^8.75.0",
