@@ -25,6 +25,8 @@ export default defineConfig({
       {
         test: {
           name: "browser",
+          // Real layout is slow on busy machines; the old runner allowed 20 s.
+          testTimeout: 20000,
           include: ["tests/print/{engine,ui}.test.js"],
           browser: browserOptions,
         },
