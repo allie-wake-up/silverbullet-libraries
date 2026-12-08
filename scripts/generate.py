@@ -213,7 +213,7 @@ Pick one in Configuration → Appearance → Theme, or with ${{widgets.commandBu
 
 Every Everforest theme exposes its palette as CSS variables (`--everforest-bg0`, `--everforest-green`, `--everforest-bg-visual` and so on), so your own styles and widgets can use the active palette.
 
-The styles below apply to all six themes: Everforest selection and tag colors, panels on the page background, Everforest scrollbars, picker rows whose icons and chips stay the same when selected, and selected items in the normal text color, `statusline1` for the "+ add attribute" button and picker hints, and `statusline2` for tags.
+The styles below apply to all six themes: Everforest selection and tag colors, panels on the page background, Everforest scrollbars, picker rows whose icons and chips stay the same when selected, no browser focus ring around the editor, and selected items in the normal text color, `statusline1` for the "+ add attribute" button and picker hints, and `statusline2` for tags.
 
 ```space-style
 :where(html[data-sb-theme^="{PAGE_PREFIX}/"]) {{
@@ -268,6 +268,11 @@ The styles below apply to all six themes: Everforest selection and tag colors, p
 :where(html[data-sb-theme^="{PAGE_PREFIX}/"]) .sb-in-chip.sb-hashtag .sb-in-x:hover {{
   background: var(--everforest-bg0);
   color: var(--everforest-statusline2);
+}}
+
+/* CodeMirror makes .cm-scroller focusable but never styles its focus ring. */
+:where(html[data-sb-theme^="{PAGE_PREFIX}/"]) .cm-scroller:focus-visible {{
+  outline: none;
 }}
 
 ```
