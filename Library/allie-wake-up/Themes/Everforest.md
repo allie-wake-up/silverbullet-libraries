@@ -1,4 +1,5 @@
 ---
+name: Library/allie-wake-up/Themes/Everforest
 tags: meta/library
 description: "Everforest, a green-based warm and soft color scheme, as six themes: dark and light at hard, medium and soft contrast."
 files:

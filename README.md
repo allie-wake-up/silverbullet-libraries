@@ -1,4 +1,28 @@
-Welcome to your new space!!!
+# Installation
+
+Open **Workbench → Libraries** and add this repository:
+
+```
+github:allie-wake-up/silverbullet-libraries@main/Library/Repository/allie-wake-up.md
+```
+
+Then install any of the libraries below from the available libraries. You can
+also install one directly with its URI, listed with each library.
+
+# Available libraries
+
+* [Print](Library/allie-wake-up/Print/PLUG.md): a print dialog with a live,
+  paginated preview. Adjust font size, line height, margins, columns, font and
+  paper, then print exactly what you see.
+  `github:allie-wake-up/silverbullet-libraries@main/Library/allie-wake-up/Print/PLUG.md`
+* [CommitMono](Library/allie-wake-up/Fonts/CommitMono.md): a neutral monospace
+  font for the code font. Adds it to Configuration → Appearance; SIL Open Font
+  License, files included.
+  `github:allie-wake-up/silverbullet-libraries@main/Library/allie-wake-up/Fonts/CommitMono.md`
+* [Everforest](Library/allie-wake-up/Themes/Everforest.md): the Everforest
+  color scheme as six themes, dark and light at hard, medium and soft contrast.
+  Pick one in Configuration → Appearance → Theme.
+  `github:allie-wake-up/silverbullet-libraries@main/Library/allie-wake-up/Themes/Everforest.md`
 
 # Building the Print plug
 
