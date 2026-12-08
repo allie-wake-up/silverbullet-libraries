@@ -2,6 +2,7 @@
 // rendered HTML out into fixed-size pages inside a frame document, which is
 // both the preview and the thing that gets printed.
 
+import DOMPurify from "dompurify";
 import {
   clampStep,
   DEFAULTS,
@@ -177,7 +178,7 @@ function sourceBlocks(
   title?: string,
 ): HTMLElement[] {
   const src = doc.createElement("div");
-  src.innerHTML = html || "";
+  src.innerHTML = DOMPurify.sanitize(html || "");
   normalizeSource(src);
   const blocks: HTMLElement[] = [];
   if (title) {

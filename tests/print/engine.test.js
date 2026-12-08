@@ -549,6 +549,23 @@ test("test_task_ref_link_not_printed", async () => {
     "task item shows a bullet",
   );
 });
+test("test_page_html_sanitized", async () => {
+  const d = await makeFrame();
+  window.__printXss = 0;
+  await layout(
+    d,
+    `<p>kept</p><img src="x" onerror="parent.__printXss++"><script>parent.__printXss++</script><iframe src="about:blank"></iframe>`,
+    { ...DEFAULTS, fontFamily: "serif" },
+  );
+  await new Promise((r) => setTimeout(r, 50));
+  const content = d.querySelector(".content");
+  assertEqual(window.__printXss, 0, "page script ran");
+  assert(
+    !content.querySelector("[onerror], script, iframe"),
+    "unsafe markup kept",
+  );
+  assert(content.textContent.includes("kept"), "safe text lost");
+});
 test("test_big_image_scaled_below_title", async () => {
   const d = await makeFrame();
   await layout(d, BIG_IMG, {
