@@ -4,3 +4,4 @@ node_modules/
 *.map
 Library/allie-wake-up/Print/assets/
 .vitest/
+docs
