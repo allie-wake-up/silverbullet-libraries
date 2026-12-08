@@ -1,2 +1,5 @@
 /* A stylesheet the dialog test links to, like the panel's components.css. */
-@font-face { font-family: "LinkedFont"; src: url("linked.woff2"); }
+@font-face {
+  font-family: "LinkedFont";
+  src: url("linked.woff2");
+}

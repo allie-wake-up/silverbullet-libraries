@@ -130,8 +130,11 @@ function applyOptions(doc: Document, o: Resolved) {
   s.setProperty("--print-font-size", `${o.fontSize}pt`);
   s.setProperty("--print-line-height", String(o.lineHeight));
   s.setProperty("--print-font", o.fontFamily || "serif");
-  if (o.background) s.setProperty("--print-bg", o.background);
-  else s.removeProperty("--print-bg");
+  if (o.background) {
+    s.setProperty("--print-bg", o.background);
+  } else {
+    s.removeProperty("--print-bg");
+  }
   doc.getElementById("print-page")!.textContent =
     `@page { size: ${paper.css}; margin: 0 }`;
 }
@@ -155,11 +158,14 @@ function normalizeSource(root: HTMLElement) {
   )) {
     const ref = task.getAttribute("data-external-task-ref");
     for (const a of task.querySelectorAll(":scope > a.wiki-link")) {
-      if (a.getAttribute("data-ref") !== ref) continue;
+      if (a.getAttribute("data-ref") !== ref) {
+        continue;
+      }
       const next = a.nextSibling;
       a.remove();
-      if (next && next.nodeType === 3)
+      if (next && next.nodeType === 3) {
         next.textContent = next.textContent!.replace(/^\s+/, "");
+      }
     }
   }
 }
@@ -212,7 +218,9 @@ function canSplit(block: Element): boolean {
 
 // Containers worth splitting to fill the rest of a page, rather than moving whole.
 function isContainer(el: Element): boolean {
-  if (/^(UL|OL|BLOCKQUOTE|TABLE|PRE)$/.test(el.tagName)) return true;
+  if (/^(UL|OL|BLOCKQUOTE|TABLE|PRE)$/.test(el.tagName)) {
+    return true;
+  }
   return (
     el.tagName === "LI" &&
     !!el.querySelector(
@@ -232,7 +240,9 @@ function lineUnits(p: Element): Unit[] {
       cur = [];
     }
   }
-  if (cur.length) units.push(cur);
+  if (cur.length) {
+    units.push(cur);
+  }
   return units;
 }
 
@@ -246,8 +256,11 @@ function wordUnits(doc: Document, p: Element): Unit[] {
     }
     for (const token of n.textContent!.match(/\s+|\S+\s*/g) || []) {
       const t = doc.createTextNode(token);
-      if (/^\s/.test(token) && units.length) units[units.length - 1].push(t);
-      else units.push([t]);
+      if (/^\s/.test(token) && units.length) {
+        units[units.length - 1].push(t);
+      } else {
+        units.push([t]);
+      }
     }
   }
   return units;
@@ -263,10 +276,15 @@ function blockUnits(nodes: Node[]): Unit[] {
       units.push([n]);
       run = null;
     } else if (n.nodeType === 3 && n.textContent!.trim() === "") {
-      if (units.length) units[units.length - 1].push(n);
-      else units.push((run = [n]));
+      if (units.length) {
+        units[units.length - 1].push(n);
+      } else {
+        units.push((run = [n]));
+      }
     } else {
-      if (!run) units.push((run = []));
+      if (!run) {
+        units.push((run = []));
+      }
       run.push(n);
     }
   }
@@ -283,7 +301,9 @@ function targetOf(doc: Document, el: Element): Element {
     }
     return tbody;
   }
-  if (el.tagName === "PRE") return el.querySelector(":scope > code") || el;
+  if (el.tagName === "PRE") {
+    return el.querySelector(":scope > code") || el;
+  }
   return el;
 }
 
@@ -293,17 +313,23 @@ function emptyCopy(doc: Document, block: Element): HTMLElement {
   copy.removeAttribute("id");
   if (block.tagName === "TABLE") {
     const thead = block.querySelector(":scope > thead");
-    if (thead) copy.append(thead.cloneNode(true));
+    if (thead) {
+      copy.append(thead.cloneNode(true));
+    }
   } else if (block.tagName === "PRE") {
     const code = block.querySelector(":scope > code");
-    if (code) copy.append(code.cloneNode(false));
+    if (code) {
+      copy.append(code.cloneNode(false));
+    }
   }
   return copy;
 }
 
 function unitsOf(doc: Document, block: Element, words: boolean): Unit[] {
   const tag = block.tagName;
-  if (tag === "P") return words ? wordUnits(doc, block) : lineUnits(block);
+  if (tag === "P") {
+    return words ? wordUnits(doc, block) : lineUnits(block);
+  }
   if (tag === "TABLE") {
     const rows = [...block.children].flatMap((el): Node[] =>
       el.tagName === "TBODY"
@@ -317,7 +343,9 @@ function unitsOf(doc: Document, block: Element, words: boolean): Unit[] {
   if (tag === "PRE") {
     // SilverBullet renders code lines with <br>; plain HTML uses newlines.
     const holder = targetOf(doc, block);
-    if (holder.querySelector("br")) return lineUnits(holder);
+    if (holder.querySelector("br")) {
+      return lineUnits(holder);
+    }
     const lines = block.textContent!.replace(/\n$/, "").split("\n");
     return lines.map((line, i) => [
       doc.createTextNode(i < lines.length - 1 ? line + "\n" : line),
@@ -347,9 +375,13 @@ function splitInto(
   words = false,
 ): SplitResult {
   const doc = content.ownerDocument;
-  if (!canSplit(block)) return null;
+  if (!canSplit(block)) {
+    return null;
+  }
   const units = unitsOf(doc, block, words);
-  if (!units.length) return null;
+  if (!units.length) {
+    return null;
+  }
   const part = emptyCopy(doc, block);
   const target = targetOf(doc, part);
   block.replaceWith(part);
@@ -362,8 +394,9 @@ function splitInto(
   };
   const fits = (n: number) => {
     target.replaceChildren();
-    for (const u of units.slice(0, n))
+    for (const u of units.slice(0, n)) {
       target.append(...u.map((x) => x.cloneNode(true)));
+    }
     trimTrailingBreak(part);
     return !overflows(content);
   };
@@ -375,7 +408,9 @@ function splitInto(
   for (let n = 1; ; n = Math.min(units.length, n * 2)) {
     if (fits(n)) {
       good = n;
-      if (n === units.length) break;
+      if (n === units.length) {
+        break;
+      }
     } else {
       bad = n;
       break;
@@ -383,8 +418,11 @@ function splitInto(
   }
   while (bad - good > 1) {
     const mid = Math.floor((good + bad) / 2);
-    if (fits(mid)) good = mid;
-    else bad = mid;
+    if (fits(mid)) {
+      good = mid;
+    } else {
+      bad = mid;
+    }
   }
   const lo = good;
   if (lo === units.length) {
@@ -399,14 +437,20 @@ function splitInto(
   const el = els.length === 1 ? els[0] : null;
   if (el && canSplit(el) && (lo === 0 || isContainer(el))) {
     target.replaceChildren();
-    for (const u of units.slice(0, lo + 1)) target.append(...u);
+    for (const u of units.slice(0, lo + 1)) {
+      target.append(...u);
+    }
     const inner = splitInto(content, el, allowWords && lo === 0);
     if (inner && inner !== FITS) {
       const rest = emptyCopy(doc, block);
       const restTarget = targetOf(doc, rest);
       restTarget.append(inner);
-      for (const u of units.slice(lo + 1)) restTarget.append(...u);
-      if (inner.tagName === "LI") inner.classList.add("print-cont");
+      for (const u of units.slice(lo + 1)) {
+        restTarget.append(...u);
+      }
+      if (inner.tagName === "LI") {
+        inner.classList.add("print-cont");
+      }
       if (block.tagName === "OL") {
         // The continued item keeps its own (hidden) number.
         rest.setAttribute(
@@ -428,27 +472,36 @@ function splitInto(
   }
 
   target.replaceChildren();
-  for (const u of units.slice(0, lo)) target.append(...u);
+  for (const u of units.slice(0, lo)) {
+    target.append(...u);
+  }
   trimTrailingBreak(part);
   const rest = emptyCopy(doc, block);
   const restTarget = targetOf(doc, rest);
-  for (const u of units.slice(lo)) restTarget.append(...u);
-  if (block.tagName === "OL")
+  for (const u of units.slice(lo)) {
+    restTarget.append(...u);
+  }
+  if (block.tagName === "OL") {
     rest.setAttribute(
       "start",
       String(olStart(block) + countItems(units.slice(0, lo))),
     );
+  }
   return rest;
 }
 
 function trimTrailingBreak(part: Element) {
-  if (part.tagName !== "P" && part.tagName !== "PRE") return;
+  if (part.tagName !== "P" && part.tagName !== "PRE") {
+    return;
+  }
   const holder = part.querySelector(":scope > code") || part;
   let last = holder.lastChild;
-  while (last && last.nodeType === 3 && last.textContent!.trim() === "")
+  while (last && last.nodeType === 3 && last.textContent!.trim() === "") {
     last = last.previousSibling;
-  if (last && last.nodeType === 1 && (last as Element).tagName === "BR")
+  }
+  if (last && last.nodeType === 1 && (last as Element).tagName === "BR") {
     (last as Element).remove();
+  }
 }
 
 // An unsplittable block on a fresh page: scale an image down to the room left.
@@ -460,7 +513,9 @@ function scaleToFit(content: HTMLElement, block: HTMLElement) {
   const onlyImage =
     block.tagName === "IMG" ||
     (imgs.length === 1 && block.textContent!.trim() === "");
-  if (!onlyImage) return;
+  if (!onlyImage) {
+    return;
+  }
   const img = imgs[0];
   // Everything on the page except the image itself: headings above it, margins.
   const room = content.clientHeight - (content.scrollHeight - img.offsetHeight);
@@ -482,7 +537,9 @@ function imagesReady(
   const pending = imgs
     .filter((i) => !i.complete)
     .map((i) => i.decode().catch(() => {}));
-  if (!pending.length) return Promise.resolve();
+  if (!pending.length) {
+    return Promise.resolve();
+  }
   return Promise.race([
     Promise.all(pending),
     new Promise((r) => setTimeout(r, timeoutMs)),
@@ -523,7 +580,9 @@ async function layoutNow(
   };
   const fontsEl = doc.getElementById("print-fonts")!;
   const fontCss = opts?.fontCss || "";
-  if (fontsEl.textContent !== fontCss) fontsEl.textContent = fontCss;
+  if (fontsEl.textContent !== fontCss) {
+    fontsEl.textContent = fontCss;
+  }
   if (fontCss) {
     // Faces load lazily; ask for the ones the body text uses before measuring.
     const fam = primaryFamily(o.fontFamily);
@@ -573,7 +632,9 @@ async function layoutNow(
     content.append(block);
     if (continued.has(block)) {
       const rest = splitInto(content, block, true);
-      if (rest === FITS) continue;
+      if (rest === FITS) {
+        continue;
+      }
       if (rest) {
         queueRest(rest);
         content = newPage();
@@ -582,7 +643,9 @@ async function layoutNow(
       }
       continue;
     }
-    if (!overflows(content)) continue;
+    if (!overflows(content)) {
+      continue;
+    }
 
     if (!fresh(content, block)) {
       // Rules 1 and 2: move the block, and any headings right before it, to a new page.
@@ -598,7 +661,9 @@ async function layoutNow(
       const prev = content;
       content = newPage();
       content.append(...carry, block);
-      if (!overflows(content)) continue;
+      if (!overflows(content)) {
+        continue;
+      }
       // Rule 3: the block doesn't fit even on an empty page. Start it on the
       // previous page instead, so that page isn't left half empty.
       if (canSplit(block)) {
@@ -606,7 +671,9 @@ async function layoutNow(
         content = prev;
         content.append(...carry, block);
         const rest = splitInto(content, block, false);
-        if (rest === FITS) continue;
+        if (rest === FITS) {
+          continue;
+        }
         if (rest) {
           queueRest(rest);
           content = newPage();
@@ -620,7 +687,9 @@ async function layoutNow(
 
     // The block overflows a fresh page: split it, or scale it if it can't be split.
     const rest = splitInto(content, block, true);
-    if (rest === FITS) continue;
+    if (rest === FITS) {
+      continue;
+    }
     if (rest) {
       queueRest(rest);
       content = newPage();
@@ -644,10 +713,14 @@ export function fitDown(
   return withLock(doc, async () => {
     const { min, step } = LIMITS.fontSize;
     let size = clampStep(opts.fontSize, LIMITS.fontSize);
-    if (Number.isNaN(size)) size = DEFAULTS.fontSize;
+    if (Number.isNaN(size)) {
+      size = DEFAULTS.fontSize;
+    }
     for (;;) {
       const pages = await layoutNow(doc, html, { ...opts, fontSize: size });
-      if (pages === 1 || size <= min) return size;
+      if (pages === 1 || size <= min) {
+        return size;
+      }
       size = clampStep(size - step, LIMITS.fontSize);
     }
   });
@@ -663,10 +736,14 @@ export function growUp(
   return withLock(doc, async () => {
     const { max, step } = LIMITS.fontSize;
     let size = clampStep(opts.fontSize, LIMITS.fontSize);
-    if (Number.isNaN(size)) size = DEFAULTS.fontSize;
+    if (Number.isNaN(size)) {
+      size = DEFAULTS.fontSize;
+    }
     while (size < max) {
       const next = clampStep(size + step, LIMITS.fontSize);
-      if ((await layoutNow(doc, html, { ...opts, fontSize: next })) > 1) break;
+      if ((await layoutNow(doc, html, { ...opts, fontSize: next })) > 1) {
+        break;
+      }
       size = next;
     }
     await layoutNow(doc, html, { ...opts, fontSize: size });
@@ -695,7 +772,9 @@ function absolutizeUrls(cssText: string, base: string): string {
   return cssText.replace(
     /url\(\s*(['"]?)([^'")]+)\1\s*\)/g,
     (whole, _q, url: string) => {
-      if (/^(data|blob):/i.test(url)) return whole;
+      if (/^(data|blob):/i.test(url)) {
+        return whole;
+      }
       try {
         return `url("${new URL(url, base).href}")`;
       } catch {
@@ -714,7 +793,9 @@ export function fontFaceCss(
   font: FontEntry | undefined,
 ): string {
   const family = primaryFamily(font?.family);
-  if (!family) return "";
+  if (!family) {
+    return "";
+  }
   const base = mainDoc.baseURI.replace(/\/*$/, "/");
   if (Array.isArray(font!.faces) && font!.faces.length) {
     return font!.faces
@@ -760,8 +841,9 @@ function collectFontFaces(
       const fam = primaryFamily(
         (rule as CSSFontFaceRule).style.getPropertyValue("font-family"),
       );
-      if (fam.toLowerCase() === family.toLowerCase())
+      if (fam.toLowerCase() === family.toLowerCase()) {
         out.push(absolutizeUrls(rule.cssText, base));
+      }
     } else if ((rule as CSSGroupingRule).cssRules) {
       collectFontFaces((rule as CSSGroupingRule).cssRules, family, base, out); // @media, @supports, @layer
     }
@@ -781,11 +863,15 @@ export function createScheduler<A extends unknown[], R>(
   const frame = (cb: () => void) => {
     let done = false;
     const go = () => {
-      if (done) return;
+      if (done) {
+        return;
+      }
       done = true;
       cb();
     };
-    if (typeof requestAnimationFrame === "function") requestAnimationFrame(go);
+    if (typeof requestAnimationFrame === "function") {
+      requestAnimationFrame(go);
+    }
     setTimeout(go, 50);
   };
   let args: A | null = null;
@@ -794,7 +880,9 @@ export function createScheduler<A extends unknown[], R>(
   let running = false;
 
   const schedule = () => {
-    if (scheduled || running || !waiters.length) return;
+    if (scheduled || running || !waiters.length) {
+      return;
+    }
     scheduled = true;
     frame(run);
   };

@@ -1,10 +1,4 @@
-import {
-  useEffect,
-  useLayoutEffect,
-  useMemo,
-  useRef,
-  useState,
-} from "preact/hooks";
+import { useLayoutEffect, useMemo, useRef, useState } from "preact/hooks";
 import {
   createScheduler,
   fitDown,
@@ -57,7 +51,9 @@ export function usePreview({
   };
 
   const relayout = (): Promise<unknown> => {
-    if (!frameDoc) return Promise.resolve();
+    if (!frameDoc) {
+      return Promise.resolve();
+    }
     matchScrollbar(frameDoc);
     return track(schedule(frameDoc, html, latest.current).then(setPages));
   };
@@ -79,7 +75,9 @@ export function usePreview({
   };
 
   const resize = (fn: Resize) => {
-    if (resizing.current || !frameDoc) return;
+    if (resizing.current || !frameDoc) {
+      return;
+    }
     resizing.current = true;
     track(
       fn(frameDoc, html, latest.current)

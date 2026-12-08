@@ -1,12 +1,16 @@
-<!DOCTYPE html>
+<!doctype html>
 <html>
-<head><meta charset="utf-8"><title>Print engine tests</title></head>
-<body>
-<pre id="results"></pre>
-<script type="module">
-import("./build/engine.test.js").catch((e) => {
-  document.getElementById("results").textContent += `FAIL load: ${e}\nDONE 1 failed`;
-});
-</script>
-</body>
+  <head>
+    <meta charset="utf-8" />
+    <title>Print engine tests</title>
+  </head>
+  <body>
+    <pre id="results"></pre>
+    <script type="module">
+      import("./build/engine.test.js").catch((e) => {
+        document.getElementById("results").textContent +=
+          `FAIL load: ${e}\nDONE 1 failed`;
+      });
+    </script>
+  </body>
 </html>

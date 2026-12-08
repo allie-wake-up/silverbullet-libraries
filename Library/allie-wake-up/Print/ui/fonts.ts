@@ -12,7 +12,8 @@ export function fontChoices(
     .filter(([, entry]) => entry && entry.family)
     .map(([key, entry]) => ({ key, name: String(entry.name || key) }))
     .sort((a, b) => a.name.toLowerCase().localeCompare(b.name.toLowerCase()));
-  if (current && !list.some((f) => f.key === current))
+  if (current && !list.some((f) => f.key === current)) {
     list.unshift({ key: current, name: current });
+  }
   return list;
 }

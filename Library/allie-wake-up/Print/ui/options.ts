@@ -48,7 +48,9 @@ function decimals(step: number): number {
 export function clampStep(value: unknown, limit: Limit): number {
   const v =
     typeof value === "string" && value.trim() !== "" ? Number(value) : value;
-  if (typeof v !== "number" || !Number.isFinite(v)) return NaN;
+  if (typeof v !== "number" || !Number.isFinite(v)) {
+    return NaN;
+  }
   const steps = Math.round((v - limit.min) / limit.step);
   const rounded = limit.min + steps * limit.step;
   const clamped = Math.min(limit.max, Math.max(limit.min, rounded));
@@ -63,15 +65,22 @@ export function normalizeOptions(raw: unknown): PrintOptions {
   >;
   const o: PrintOptions = { ...DEFAULTS };
   for (const key of Object.keys(LIMITS) as SteppedKey[]) {
-    if (r[key] === undefined || r[key] === null) continue;
+    if (r[key] === undefined || r[key] === null) {
+      continue;
+    }
     const v = clampStep(r[key], LIMITS[key]);
-    if (!Number.isNaN(v)) o[key] = v;
+    if (!Number.isNaN(v)) {
+      o[key] = v;
+    }
   }
   o.columns = Number(r.columns) === 2 ? 2 : 1;
   const paper = typeof r.paper === "string" ? r.paper.toLowerCase() : "";
   o.paper = Object.hasOwn(PAPERS, paper) ? (paper as PaperKey) : DEFAULTS.paper;
-  if (r.showTitle !== undefined && r.showTitle !== null)
+  if (r.showTitle !== undefined && r.showTitle !== null) {
     o.showTitle = !!r.showTitle;
-  if (typeof r.font === "string" && r.font.trim() !== "") o.font = r.font;
+  }
+  if (typeof r.font === "string" && r.font.trim() !== "") {
+    o.font = r.font;
+  }
   return o;
 }

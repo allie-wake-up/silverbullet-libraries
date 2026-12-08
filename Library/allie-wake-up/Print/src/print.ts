@@ -30,7 +30,9 @@ export async function closePrint(
 export async function printPanel(
   ctx: PanelViewContext,
 ): Promise<PanelViewResult> {
-  if (!ctx.page) return { error: "Open a page to print." };
+  if (!ctx.page) {
+    return { error: "Open a page to print." };
+  }
   const text = resolveImagePaths(
     stripFrontmatter(await editor.getText()),
     ctx.page,

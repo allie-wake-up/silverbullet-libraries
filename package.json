@@ -6,14 +6,20 @@
     "build": "plug-compile Library/allie-wake-up/Print/print.plug.yaml --dist Library/allie-wake-up/Print",
     "test": "bash tests/print/run.sh",
     "check:build": "npm run build && node scripts/check-print-build.mjs",
-    "format": "prettier --write \"Library/allie-wake-up/Print/{src,ui}/**/*.{ts,tsx}\""
+    "format": "prettier --write \"**/*.{ts,tsx,js,jsx,html,css}\"",
+    "lint": "eslint ."
   },
   "dependencies": {
     "@silverbulletmd/silverbullet": "^3.0.0",
     "preact": "^10.25.0"
   },
   "devDependencies": {
+    "@eslint/js": "^10.0.1",
     "esbuild": "^0.28.2",
-    "prettier": "^3.10.2"
+    "eslint": "^10.16.0",
+    "globals": "^17.15.0",
+    "prettier": "^3.10.2",
+    "typescript": "^6.0.3",
+    "typescript-eslint": "^8.75.0"
   }
 }

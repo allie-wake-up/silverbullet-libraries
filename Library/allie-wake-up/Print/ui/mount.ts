@@ -20,7 +20,9 @@ export function stylesheetsReady(
           link.addEventListener("error", () => resolve(), { once: true });
         }),
     );
-  if (!pending.length) return Promise.resolve();
+  if (!pending.length) {
+    return Promise.resolve();
+  }
   return Promise.race([
     Promise.all(pending).then(() => {}),
     new Promise<void>((resolve) => setTimeout(resolve, timeoutMs)),

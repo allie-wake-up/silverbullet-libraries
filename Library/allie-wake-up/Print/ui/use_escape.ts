@@ -7,9 +7,13 @@ export function useEscape(
   onDismiss: () => void,
 ) {
   useEffect(() => {
-    if (!target) return;
+    if (!target) {
+      return;
+    }
     const handler = (e: Event) => {
-      if ((e as KeyboardEvent).key !== "Escape") return;
+      if ((e as KeyboardEvent).key !== "Escape") {
+        return;
+      }
       e.preventDefault();
       onDismiss();
     };

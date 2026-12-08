@@ -11,7 +11,9 @@ export function stripFrontmatter(text: string | null | undefined): string {
 // with that folder so the print shows what the editor shows.
 export function resolveImagePaths(text: string, pageName: string): string {
   const slash = String(pageName ?? "").lastIndexOf("/");
-  if (slash < 0) return text;
+  if (slash < 0) {
+    return text;
+  }
   const folder = pageName.slice(0, slash + 1);
   const relative = (url: string) => !/^([a-z][a-z0-9+.-]*:|\/|#)/i.test(url);
   let fence: string | null = null;
@@ -20,11 +22,16 @@ export function resolveImagePaths(text: string, pageName: string): string {
     .map((line) => {
       const f = /^\s*(`{3,}|~{3,})/.exec(line);
       if (f) {
-        if (!fence) fence = f[1][0];
-        else if (f[1][0] === fence) fence = null;
+        if (!fence) {
+          fence = f[1][0];
+        } else if (f[1][0] === fence) {
+          fence = null;
+        }
         return line;
       }
-      if (fence) return line;
+      if (fence) {
+        return line;
+      }
       return line.replace(
         /(!\[[^\]]*\]\(\s*)(<[^>]+>|[^\s)]+)/g,
         (whole, head: string, url: string) => {
