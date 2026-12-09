@@ -2,12 +2,13 @@
 // configured value becomes a valid one.
 
 export type Limit = { min: number; max: number; step: number };
-export type SteppedKey = "fontSize" | "lineHeight" | "margin";
+export type SteppedKey = "fontSize" | "lineHeight" | "paragraphSpacing" | "margin";
 export type PaperKey = "letter" | "a4" | "legal";
 
 export type PrintOptions = {
   fontSize: number;
   lineHeight: number;
+  paragraphSpacing: number;
   margin: number;
   columns: 1 | 2;
   paper: PaperKey;
@@ -18,6 +19,7 @@ export type PrintOptions = {
 export const LIMITS: Record<SteppedKey, Limit> = {
   fontSize: { min: 6, max: 36, step: 0.5 },
   lineHeight: { min: 1, max: 2.5, step: 0.05 },
+  paragraphSpacing: { min: 0, max: 3, step: 0.1 },
   margin: { min: 0.2, max: 2, step: 0.1 },
 };
 
@@ -31,6 +33,7 @@ export const PAPERS: Record<PaperKey, { w: number; h: number; css: string }> = {
 export const DEFAULTS: PrintOptions = {
   fontSize: 12,
   lineHeight: 1.35,
+  paragraphSpacing: 1,
   margin: 0.6,
   columns: 1,
   paper: "letter",

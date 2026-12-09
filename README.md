@@ -12,8 +12,8 @@ also install one directly with its URI, listed with each library.
 # Available libraries
 
 * [Print](Library/allie-wake-up/Print/PLUG.md): a print dialog with a live,
-  paginated preview. Adjust font size, line height, margins, columns, font and
-  paper, then print exactly what you see.
+  paginated preview. Adjust font size, line height, paragraph spacing, margins,
+  columns, font and paper, then print exactly what you see.
   `github:allie-wake-up/silverbullet-libraries@main/Library/allie-wake-up/Print/PLUG.md`
 * [CommitMono](Library/allie-wake-up/Fonts/CommitMono.md): a neutral monospace
   font for the code font. Adds it to Configuration → Appearance; SIL Open Font

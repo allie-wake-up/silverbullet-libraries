@@ -67,7 +67,7 @@ body { background: var(--print-bg, #808080); }
 .content h2 { font-size: 1.4em; }
 .content h3 { font-size: 1.2em; }
 .content h4, .content h5, .content h6 { font-size: 1.05em; }
-.content p { margin: 0 0 .6em; }
+.content p { margin: 0 0 var(--print-paragraph-spacing, 1em); }
 .content ul, .content ol { margin: 0 0 .6em; padding-left: 1.6em; }
 .content li > ul, .content li > ol { margin-bottom: 0; }
 .content blockquote { margin: 0 0 .6em; padding-left: .8em; border-left: 3px solid #bbb; }
@@ -130,6 +130,7 @@ function applyOptions(doc: Document, o: Resolved) {
   );
   s.setProperty("--print-font-size", `${o.fontSize}pt`);
   s.setProperty("--print-line-height", String(o.lineHeight));
+  s.setProperty("--print-paragraph-spacing", `${o.paragraphSpacing}em`);
   s.setProperty("--print-font", o.fontFamily || "serif");
   if (o.background) {
     s.setProperty("--print-bg", o.background);

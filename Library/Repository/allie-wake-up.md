@@ -7,7 +7,7 @@ Libraries by allie-wake-up: a print dialog, a coding font and the Everforest the
 ```#meta/library/remote
 name: Print
 author: allie-wake-up
-description: A print dialog with a live, paginated preview. Adjust font size, line height, margins, columns, font and paper, then print exactly what you see.
+description: A print dialog with a live, paginated preview. Adjust font size, line height, paragraph spacing, margins, columns, font and paper, then print exactly what you see.
 uri: github:allie-wake-up/silverbullet-libraries@main/Library/allie-wake-up/Print/PLUG.md
 ```
 

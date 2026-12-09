@@ -93,6 +93,16 @@ export function Sidebar({
         onStep={(d) => step("lineHeight", d)}
       />
       <Stepper
+        name="paragraphSpacing"
+        label="Paragraph spacing"
+        value={options.paragraphSpacing}
+        limit={LIMITS.paragraphSpacing}
+        decimals={1}
+        unit="em"
+        onChange={(v) => set("paragraphSpacing", v)}
+        onStep={(d) => step("paragraphSpacing", d)}
+      />
+      <Stepper
         name="margin"
         label="Margins"
         value={options.margin}

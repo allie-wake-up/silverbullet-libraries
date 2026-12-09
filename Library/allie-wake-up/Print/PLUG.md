@@ -1,7 +1,7 @@
 ---
 name: Library/allie-wake-up/Print/PLUG
 tags: meta/library
-description: A print dialog with a live, paginated preview. Adjust font size, line height, margins, columns, font and paper, then print exactly what you see.
+description: A print dialog with a live, paginated preview. Adjust font size, line height, paragraph spacing, margins, columns, font and paper, then print exactly what you see.
 files:
 - print.plug.js
 ---
@@ -10,7 +10,7 @@ files:
 # Using it
 Run **Print: Page** from the command palette (it has no key binding; add one in your configuration if you like). The dialog opens with your default settings:
 
-* **Font size**, **Line height** and **Margins**: drag the slider, or use − and + to move one step (0.5pt, 0.05 and 0.1in).
+* **Font size**, **Line height**, **Paragraph spacing** and **Margins**: drag the slider, or use − and + to move one step (0.5pt, 0.05, 0.1em and 0.1in).
 * **Columns**: 1 or 2.
 * **Font**: any font in Configuration → Appearance, including fonts added by libraries.
 * **Paper**: Letter, A4 or Legal.
@@ -29,6 +29,7 @@ Set your defaults in Configuration → **Print**, or in [[Library/Config]]:
 ```lua
 config.set("print.fontSize", 14)     -- 6 to 36 (pt)
 config.set("print.lineHeight", 1.4)  -- 1.00 to 2.50
+config.set("print.paragraphSpacing", 0.8)  -- 0.0 to 3.0 (em below each paragraph)
 config.set("print.margin", 0.5)      -- 0.20 to 2.00 (in)
 config.set("print.columns", "2")     -- "1" or "2"
 config.set("print.font", "lora")     -- a key from fonts.available, or a CSS font family
@@ -58,6 +59,7 @@ config.define("print", {
   properties = {
     fontSize = { type = "number", default = 12, ui = { category = "Print", label = "Font size (pt)" } },
     lineHeight = { type = "number", default = 1.35, ui = { category = "Print", label = "Line height" } },
+    paragraphSpacing = { type = "number", default = 1, ui = { category = "Print", label = "Paragraph spacing (em)" } },
     margin = { type = "number", default = 0.6, ui = { category = "Print", label = "Margins (in)" } },
     columns = { type = "string", enum = { "1", "2" }, default = "1", ui = { category = "Print", label = "Columns" } },
     font = { type = "string", default = "system-serif", ui = { category = "Print", label = "Font", font = "editor" } },

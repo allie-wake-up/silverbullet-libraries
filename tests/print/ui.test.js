@@ -74,7 +74,7 @@ describe("print dialog", () => {
   it("ui opens with defaults and shows fit", async () => {
     const ui = await openDialog();
     expect(ui.pages()).toBe(2);
-    expect(ui.values().join(" ")).toBe("12pt 1.35 0.6in");
+    expect(ui.values().join(" ")).toBe("12pt 1.35 1.0em 0.6in");
     expect(
       ui.visible(ui.button("Shrink to fit 1 page")),
       "fit hidden at 2 pages",
@@ -111,12 +111,15 @@ describe("print dialog", () => {
 
   it("ui steppers step and stop at limits", async () => {
     const ui = await openDialog();
-    const [, fontPlus, , lhPlus, mMinus] = [
+    const [, fontPlus, , lhPlus, psMinus, , mMinus] = [
       ...ui.root.querySelectorAll(".print-step"),
     ];
     lhPlus.click();
     await ui.settled();
     expect(ui.values()[1]).toBe("1.40");
+    for (let i = 0; i < 20; i++) {
+      psMinus.click();
+    }
     for (let i = 0; i < 60; i++) {
       fontPlus.click();
     }
@@ -125,7 +128,8 @@ describe("print dialog", () => {
     }
     await ui.settled();
     expect(ui.values()[0]).toBe("36pt");
-    expect(ui.values()[2]).toBe("0.2in");
+    expect(ui.values()[2]).toBe("0.0em");
+    expect(ui.values()[3]).toBe("0.2in");
     const range = ui.q(".print-range");
     range.value = "10";
     range.dispatchEvent(new Event("input", { bubbles: true }));

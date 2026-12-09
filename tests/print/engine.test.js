@@ -114,6 +114,20 @@ describe("layout engine", () => {
     ).toBeTruthy();
   });
 
+  it("paragraph spacing sets the bottom margin of paragraphs", async () => {
+    const d = await makeFrame();
+    await layout(d, "<p>one</p><p>two</p>", {
+      ...DEFAULTS,
+      fontSize: 12,
+      paragraphSpacing: 1.5,
+      fontFamily: "serif",
+    });
+    const margin = parseFloat(
+      getComputedStyle(d.querySelector(".content p")).marginBottom,
+    );
+    expect(margin).toBeCloseTo(16 * 1.5, 1);
+  });
+
   it("title added when set", async () => {
     const d = await makeFrame();
     await layout(d, "<p>body</p>", {
