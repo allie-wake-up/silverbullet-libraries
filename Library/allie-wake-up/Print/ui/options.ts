@@ -16,7 +16,7 @@ export type PrintOptions = {
 };
 
 export const LIMITS: Record<SteppedKey, Limit> = {
-  fontSize: { min: 6, max: 36, step: 1 },
+  fontSize: { min: 6, max: 36, step: 0.5 },
   lineHeight: { min: 1, max: 2.5, step: 0.05 },
   margin: { min: 0.2, max: 2, step: 0.1 },
 };

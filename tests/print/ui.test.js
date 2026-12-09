@@ -96,13 +96,13 @@ describe("print dialog", () => {
     ui.button("Shrink to fit 1 page").click();
     await ui.settled();
     expect(ui.pages()).toBe(1);
-    expect(ui.values()[0]).toBe("9pt");
+    expect(ui.values()[0]).toBe("9.5pt");
     expect(
       !ui.visible(ui.button("Shrink to fit 1 page")) &&
         ui.visible(ui.button("Grow to fill page")),
       "buttons after fit",
     ).toBeTruthy();
-    expect(ui.q(".print-range").value).toBe("9");
+    expect(ui.q(".print-range").value).toBe("9.5");
     ui.button("Grow to fill page").click();
     await ui.settled();
     expect(ui.pages()).toBe(1);
@@ -117,7 +117,7 @@ describe("print dialog", () => {
     lhPlus.click();
     await ui.settled();
     expect(ui.values()[1]).toBe("1.40");
-    for (let i = 0; i < 40; i++) {
+    for (let i = 0; i < 60; i++) {
       fontPlus.click();
     }
     for (let i = 0; i < 40; i++) {
@@ -221,7 +221,8 @@ describe("print dialog", () => {
     expect(
       ui
         .frameDoc()
-        .documentElement.style.getPropertyValue("--print-font-size") === "13pt",
+        .documentElement.style.getPropertyValue("--print-font-size") ===
+        "12.5pt",
       "printed before relayout",
     ).toBeTruthy();
     ui.close();
@@ -289,9 +290,12 @@ describe("print dialog", () => {
     expect(range.style.getPropertyValue("--print-fill")).toBe("20%");
     ui.q("[data-stepper=fontSize] [data-step='1']").click();
     await ui.settled();
-    // 13pt
+    // 12.5pt
     expect(range.style.getPropertyValue("--print-fill")).toBe(
-      (100 * 7) / 30 + "%",
+      (100 * 6.5) / 30 + "%",
+    );
+    expect(ui.q("[data-stepper=fontSize] .print-value").textContent).toBe(
+      "12.5pt",
     );
     ui.close();
   });

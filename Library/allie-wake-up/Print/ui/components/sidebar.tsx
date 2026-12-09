@@ -77,7 +77,7 @@ export function Sidebar({
         label="Font size"
         value={options.fontSize}
         limit={LIMITS.fontSize}
-        decimals={0}
+        decimals={Number.isInteger(options.fontSize) ? 0 : 1}
         unit="pt"
         onChange={(v) => set("fontSize", v)}
         onStep={(d) => step("fontSize", d)}

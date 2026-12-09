@@ -1,6 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { makeFrame, noOverflow, textOf } from "./frame.js";
-import { DEFAULTS } from "../../Library/allie-wake-up/Print/ui/options.ts";
+import {
+  DEFAULTS,
+  LIMITS,
+} from "../../Library/allie-wake-up/Print/ui/options.ts";
 import {
   layout,
   fitDown,
@@ -223,7 +226,9 @@ describe("layout engine", () => {
     const o = { ...DEFAULTS, fontSize: 14, fontFamily: "Georgia, serif" };
     const s = await fitDown(d, SONG_HTML, o);
     expect(await layout(d, SONG_HTML, { ...o, fontSize: s })).toBe(1);
-    expect(await layout(d, SONG_HTML, { ...o, fontSize: s + 1 })).toBe(2);
+    expect(
+      await layout(d, SONG_HTML, { ...o, fontSize: s + LIMITS.fontSize.step }),
+    ).toBe(2);
   });
 
   it("fit down stops at min", async () => {
@@ -241,7 +246,9 @@ describe("layout engine", () => {
     expect(s > 12, "grew").toBeTruthy();
     expect(await layout(d, short, { ...o, fontSize: s })).toBe(1);
     if (s < 36) {
-      expect(await layout(d, short, { ...o, fontSize: s + 1 })).toBe(2);
+      expect(
+        await layout(d, short, { ...o, fontSize: s + LIMITS.fontSize.step }),
+      ).toBe(2);
     }
   });
 
@@ -417,7 +424,12 @@ describe("layout engine", () => {
     const s = await growUp(d, SB_CONTIG_SONG, o);
     expect(s < 36, `grew to ${s}pt`).toBeTruthy();
     noOverflow(d, "grown");
-    expect(await layout(d, SB_CONTIG_SONG, { ...o, fontSize: s + 1 })).toBe(2);
+    expect(
+      await layout(d, SB_CONTIG_SONG, {
+        ...o,
+        fontSize: s + LIMITS.fontSize.step,
+      }),
+    ).toBe(2);
   });
 
   it("continued list item not renumbered", async () => {

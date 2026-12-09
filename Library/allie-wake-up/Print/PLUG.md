@@ -10,7 +10,7 @@ files:
 # Using it
 Run **Print: Page** from the command palette (it has no key binding; add one in your configuration if you like). The dialog opens with your default settings:
 
-* **Font size**, **Line height** and **Margins**: drag the slider, or use − and + to move one step (1pt, 0.05 and 0.1in).
+* **Font size**, **Line height** and **Margins**: drag the slider, or use − and + to move one step (0.5pt, 0.05 and 0.1in).
 * **Columns**: 1 or 2.
 * **Font**: any font in Configuration → Appearance, including fonts added by libraries.
 * **Paper**: Letter, A4 or Legal.

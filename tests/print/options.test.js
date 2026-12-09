@@ -12,7 +12,8 @@ describe("options", () => {
     expect(clampStep(1.35 + 0.05, LIMITS.lineHeight)).toBe(1.4);
     expect(clampStep(99, LIMITS.fontSize)).toBe(36);
     expect(clampStep(0.1, LIMITS.margin)).toBe(0.2);
-    expect(clampStep(12.4, LIMITS.fontSize)).toBe(12);
+    expect(clampStep(12.4, LIMITS.fontSize)).toBe(12.5);
+    expect(clampStep(12.2, LIMITS.fontSize)).toBe(12);
   });
 
   it("normalize defaults", () => {
