@@ -19,7 +19,10 @@ export default defineConfig({
         test: {
           name: "unit",
           environment: "node",
-          include: ["tests/print/{options,text,worker}.test.js"],
+          include: [
+            "tests/print/{options,text,worker}.test.js",
+            "tests/files/{model,ops,worker}.test.js",
+          ],
         },
       },
       {
@@ -27,7 +30,10 @@ export default defineConfig({
           name: "browser",
           // Real layout is slow on busy machines; the old runner allowed 20 s.
           testTimeout: 20000,
-          include: ["tests/print/{engine,ui}.test.js"],
+          include: [
+            "tests/print/{engine,ui}.test.js",
+            "tests/files/ui.test.js",
+          ],
           browser: browserOptions,
         },
       },

@@ -1,0 +1,95 @@
+import { syscall } from "@silverbulletmd/silverbullet/syscall";
+import { asset, editor } from "@silverbulletmd/silverbullet/syscalls";
+import { panelStyles } from "@silverbulletmd/silverbullet/lib/panel_styles";
+import type {
+  PanelViewContext,
+  PanelViewDock,
+  PanelViewResult,
+} from "@silverbulletmd/silverbullet/type/manifest";
+import { isPagePath, pageName } from "../ui/model.ts";
+
+const VIEW = "files.browser";
+const PLUG_NAME = "files";
+
+// Everything the browser needs at the start, handed to the panel as __FILES.
+export type FilesData = {
+  current: string; // the path open in the editor, where the browser starts
+  dock: PanelViewDock;
+};
+
+let browseRequestedAt = 0;
+let builtIn: PanelViewDock | undefined; // where the browser was last built
+
+// Files: Browse. Returns false so SilverBullet doesn't refocus the editor
+// over a docked browser once the command is done.
+export async function showFiles(): Promise<false> {
+  browseRequestedAt = Date.now();
+  await syscall("view.open", VIEW);
+  if (builtIn && builtIn !== "modal") {
+    await syscall("view.focus", builtIn);
+  }
+  return false;
+}
+
+// Whether a docked browser being built was asked for just now, so should
+// take the keyboard, rather than restored when SilverBullet starts.
+export function claimFocus(now = Date.now()): boolean {
+  const requested = now - browseRequestedAt < 5000;
+  browseRequestedAt = 0;
+  return requested;
+}
+
+type Editor = Pick<typeof editor, "hidePanel" | "focus" | "navigate">;
+
+// The browser can't do these itself: closing the panel removes it, and
+// SilverBullet won't focus the editor while the modal is open.
+export async function closeFiles(
+  dock: PanelViewDock = "modal",
+  ed: Editor = editor,
+) {
+  await ed.hidePanel(dock);
+  await ed.focus();
+}
+
+// Hands the keyboard back to the editor; a docked browser stays open.
+export async function leaveFiles(
+  dock: PanelViewDock = "modal",
+  ed: Editor = editor,
+) {
+  if (dock === "modal") {
+    await ed.hidePanel("modal");
+  }
+  await ed.focus();
+}
+
+export async function openFile(
+  path: string,
+  dock: PanelViewDock = "modal",
+  ed: Editor = editor,
+) {
+  if (dock === "modal") {
+    await ed.hidePanel("modal");
+  }
+  await ed.navigate(isPagePath(path) ? pageName(path) : path);
+  await ed.focus();
+}
+
+export function panelScript(data: FilesData, bundle: string): string {
+  return `var __FILES = ${JSON.stringify(data)};\n${bundle}`;
+}
+
+export async function filesPanel(
+  ctx: PanelViewContext,
+): Promise<PanelViewResult> {
+  builtIn = ctx.dock;
+  const [current, preamble, css, bundle] = await Promise.all([
+    editor.getCurrentPath().catch(() => ""),
+    panelStyles(),
+    asset.readAsset(PLUG_NAME, "assets/files.css"),
+    asset.readAsset(PLUG_NAME, "assets/files.js"),
+  ]);
+  return {
+    html: `${preamble}<style>${css}</style><div id="files-root"></div>`,
+    script: panelScript({ current, dock: ctx.dock }, bundle),
+  };
+}

@@ -15,6 +15,10 @@ also install one directly with its URI, listed with each library.
   paginated preview. Adjust font size, line height, paragraph spacing, margins,
   columns, font and paper, then print exactly what you see.
   `github:allie-wake-up/silverbullet-libraries@main/Library/allie-wake-up/Print/PLUG.md`
+* [Files](Library/allie-wake-up/Files/PLUG.md): a keyboard-driven file browser
+  in the style of nnn. Move through folders, open, create, rename, delete,
+  select, copy and move pages, documents and folders; links follow moves.
+  `github:allie-wake-up/silverbullet-libraries@main/Library/allie-wake-up/Files/PLUG.md`
 * [CommitMono](Library/allie-wake-up/Fonts/CommitMono.md): a neutral monospace
   font for the code font. Adds it to Configuration → Appearance; SIL Open Font
   License, files included.
@@ -24,21 +28,21 @@ also install one directly with its URI, listed with each library.
   Pick one in Configuration → Appearance → Theme.
   `github:allie-wake-up/silverbullet-libraries@main/Library/allie-wake-up/Themes/Everforest.md`
 
-# Building the Print plug
+# Building the plugs
 
-`Library/allie-wake-up/Print` is a SilverBullet plug written in TypeScript and
-Preact. Its compiled `print.plug.js` is committed, so installing the library
-needs no build. To change it, install [Node.js](https://nodejs.org/), then from
-the repository root:
+`Library/allie-wake-up/Print` and `Library/allie-wake-up/Files` are SilverBullet
+plugs written in TypeScript and Preact. Their compiled `.plug.js` files are
+committed, so installing a library needs no build. To change one, install
+[Node.js](https://nodejs.org/), then from the repository root:
 
 ```shell
 npm install
-npm run build   # writes Library/allie-wake-up/Print/print.plug.js
-npm test        # the engine and dialog tests, in headless Chromium
+npm run build   # writes print.plug.js and files.plug.js
+npm test        # the tests, some in headless Chromium
 ```
 
-Commit the rebuilt `print.plug.js` along with the source. `npm run check:build`
-confirms the committed plug matches a fresh build.
+Commit the rebuilt `.plug.js` along with the source. `npm run check:build`
+confirms the committed plugs match a fresh build.
 
 # License
 

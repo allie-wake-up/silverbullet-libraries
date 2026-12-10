@@ -3,11 +3,13 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
-    "build": "plug-compile Library/allie-wake-up/Print/print.plug.yaml --dist Library/allie-wake-up/Print",
+    "build": "npm run build:print && npm run build:files",
+    "build:print": "plug-compile Library/allie-wake-up/Print/print.plug.yaml --dist Library/allie-wake-up/Print",
+    "build:files": "plug-compile Library/allie-wake-up/Files/files.plug.yaml --dist Library/allie-wake-up/Files",
     "test": "vitest run --project unit --project browser",
     "test:watch": "vitest --project unit --project browser",
     "perf": "vitest run --config vitest.perf.config.mts",
-    "check:build": "npm run build && node scripts/check-print-build.mjs",
+    "check:build": "npm run build && node scripts/check-build.mjs",
     "format": "prettier --write \"**/*.{ts,mts,tsx,js,jsx,html,css}\"",
     "lint": "eslint ."
   },

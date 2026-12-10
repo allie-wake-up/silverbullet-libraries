@@ -1,0 +1,90 @@
+import { describe, expect, it } from "vitest";
+import {
+  claimFocus,
+  closeFiles,
+  filesPanel,
+  leaveFiles,
+  openFile,
+  panelScript,
+  showFiles,
+} from "../../Library/allie-wake-up/Files/src/files.ts";
+
+function fakeEditor() {
+  const calls = [];
+  return {
+    calls,
+    hidePanel: async (id) => calls.push(["hide", id]),
+    focus: async () => calls.push(["focus"]),
+    navigate: async (ref) => calls.push(["navigate", ref]),
+  };
+}
+
+describe("worker side", () => {
+  it("lets a docked browser take focus only just after Files: Browse", async () => {
+    expect(claimFocus()).toBe(false);
+    const realSyscall = globalThis.syscall;
+    globalThis.syscall = async () => true;
+    try {
+      await showFiles();
+    } finally {
+      globalThis.syscall = realSyscall;
+    }
+    expect(claimFocus()).toBe(true);
+    expect(claimFocus()).toBe(false);
+  });
+
+  it("Files: Browse focuses a docked browser and keeps the editor from taking it back", async () => {
+    const calls = [];
+    const realSyscall = globalThis.syscall;
+    globalThis.syscall = async (...args) => {
+      calls.push(args);
+      return true;
+    };
+    try {
+      await filesPanel({ dock: "rhs", page: "A" }).catch(() => {});
+      calls.length = 0;
+      expect(await showFiles()).toBe(false);
+    } finally {
+      globalThis.syscall = realSyscall;
+    }
+    expect(calls).toEqual([
+      ["view.open", "files.browser"],
+      ["view.focus", "rhs"],
+    ]);
+    claimFocus();
+  });
+
+  it("hands the panel its data", () => {
+    const data = { current: "Songs/A</script>.md", dock: "rhs" };
+    new Function(panelScript(data, "globalThis.__seen = __FILES;"))();
+    expect(globalThis.__seen).toEqual(data);
+  });
+
+  it("closes the browser wherever it is", async () => {
+    const docked = fakeEditor();
+    await closeFiles("lhs", docked);
+    expect(docked.calls).toEqual([["hide", "lhs"], ["focus"]]);
+  });
+
+  it("goes back to the editor, closing only the modal", async () => {
+    const modal = fakeEditor();
+    await leaveFiles("modal", modal);
+    expect(modal.calls).toEqual([["hide", "modal"], ["focus"]]);
+    const docked = fakeEditor();
+    await leaveFiles("rhs", docked);
+    expect(docked.calls).toEqual([["focus"]]);
+  });
+
+  it("opens pages by name and documents by path, leaving a dock open", async () => {
+    const modal = fakeEditor();
+    await openFile("Songs/A.md", "modal", modal);
+    expect(modal.calls).toEqual([
+      ["hide", "modal"],
+      ["navigate", "Songs/A"],
+      ["focus"],
+    ]);
+    const docked = fakeEditor();
+    await openFile("img/x.png", "bhs", docked);
+    expect(docked.calls).toEqual([["navigate", "img/x.png"], ["focus"]]);
+  });
+});

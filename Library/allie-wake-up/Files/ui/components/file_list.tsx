@@ -1,0 +1,71 @@
+import type { RefObject } from "preact";
+import { useEffect, useRef } from "preact/hooks";
+import { type Entry, formatSize, formatTime } from "../model.ts";
+
+type Props = {
+  listRef: RefObject<HTMLDivElement>;
+  entries: Entry[];
+  cursor: string | undefined;
+  selection: Set<string>;
+  loading: boolean;
+  filtered: boolean;
+  now?: number;
+  onPick(path: string): void;
+  onOpen(path: string): void;
+};
+
+export function FileList({
+  listRef,
+  entries,
+  cursor,
+  selection,
+  loading,
+  filtered,
+  now,
+  onPick,
+  onOpen,
+}: Props) {
+  const cursorRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    cursorRef.current?.scrollIntoView({ block: "nearest" });
+  }, [cursor, entries]);
+
+  if (!entries.length) {
+    return (
+      <div class="files-list" ref={listRef}>
+        <div class="files-empty">
+          {loading ? "Loading…" : filtered ? "No match." : "Empty folder."}
+        </div>
+      </div>
+    );
+  }
+  return (
+    <div class="files-list" ref={listRef} role="listbox">
+      {entries.map((e) => {
+        const isCursor = e.path === cursor;
+        const selected = selection.has(e.path);
+        return (
+          <div
+            key={e.path}
+            ref={isCursor ? cursorRef : undefined}
+            class={`files-row files-${e.kind}${isCursor ? " files-cursor" : ""}${selected ? " files-selected" : ""}`}
+            role="option"
+            aria-selected={isCursor}
+            data-path={e.path}
+            onClick={() => onPick(e.path)}
+            onDblClick={() => onOpen(e.path)}
+          >
+            <span class="files-mark">{selected ? "+" : ""}</span>
+            <span class="files-name">
+              {e.name}
+              {e.kind === "folder" ? "/" : ""}
+              {e.readOnly ? <span class="files-ro"> ro</span> : null}
+            </span>
+            <span class="files-size">{formatSize(e.size)}</span>
+            <span class="files-time">{formatTime(e.modified, now)}</span>
+          </div>
+        );
+      })}
+    </div>
+  );
+}

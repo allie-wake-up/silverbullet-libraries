@@ -1,0 +1,88 @@
+---
+name: Library/allie-wake-up/Files/PLUG
+tags: meta/library
+description: A keyboard-driven file browser in the style of nnn. Move through folders, open, create, rename, delete, select, copy and move pages, documents and folders without touching the mouse.
+files:
+  - files.plug.js
+---
+
+**Files** is a file browser for your space, modeled on the terminal file manager [nnn](https://github.com/jarun/nnn). It lists the folder you're in, pages, documents and folders alike, and everything works from the keyboard.
+
+# Using it
+
+Run **Files: Browse** from the command palette (it has no key binding; add one in your configuration if you like). It opens in the folder of the page you're on, with the cursor on that page. Press `?` in it for this list:
+
+| Keys                            | Does                                                                         |
+| ------------------------------- | ---------------------------------------------------------------------------- |
+| `j` `k` `↓` `↑`                 | Move down, up                                                                |
+| `g` `G` `Home` `End`            | First, last                                                                  |
+| `PgUp` `PgDn` `Ctrl-u` `Ctrl-d` | Page up, down                                                                |
+| `l` `→` `Enter`                 | Open the file, or go into the folder                                         |
+| `h` `←` `Backspace`             | Go up to the parent folder                                                   |
+| `~`                             | Go to the root of the space                                                  |
+| `-`                             | Go back to the previous folder                                               |
+| `/`                             | Filter the folder as you type: `Enter` keeps the filter, `Esc` clears it     |
+| `.`                             | Show or hide dotfiles                                                        |
+| `Space`                         | Select or unselect, then move down                                           |
+| `a` `A` `u`                     | Select all, invert the selection, unselect all                               |
+| `n`                             | New: `Ideas` makes the page `Ideas.md`, `Ideas/` a folder, `data.csv` a file |
+| `r` `F2`                        | Rename                                                                       |
+| `x` `Delete`                    | Delete the selection, or the file under the cursor (asks y/N)                |
+| `p`                             | Copy the selection into this folder                                          |
+| `v`                             | Move the selection into this folder                                          |
+| `t` then `n` `s` `t` `e` `r`    | Sort by name, size, time or extension; `r` reverses                          |
+| `R` `Ctrl-l`                    | Refresh                                                                      |
+| `q`                             | Close                                                                        |
+| `Esc`                           | Back to the editor: closes the modal, but a docked browser stays open        |
+
+The selection stays as you move between folders, as in nnn: select files in one folder, go to another, and press `p` or `v` to copy or move them there. A copy that would collide with an existing name is named `Name copy`, then `Name copy 2`, and so on.
+
+You can also click a row to put the cursor on it, and double-click to open it.
+
+**Where it shows.** It opens as a modal window. Use the placement button in its header, as with SilverBullet's own views, to move it to the left or right sidebar or the bottom panel instead. Docked, it stays open: opening a file and `Esc` hand the keyboard back to the editor, **Files: Browse** gives it the keyboard again, and `q` closes it. In a narrow sidebar the time and size columns make way for the names.
+
+**Links follow moves.** Renaming or moving a page, document or folder goes through SilverBullet's own rename, so links to it across the space are updated, as with **Page: Rename**. Copies are new files: links keep pointing at the original.
+
+**What it won't do:**
+
+- overwrite: a move or rename onto a name that exists is refused;
+- touch read-only files (marked `ro`, such as the standard library); a folder holding any is marked `ro` too;
+- put a folder inside itself.
+
+Deleting the page open in the editor first moves the editor to your most recent page, so it can't save the page back.
+
+# Settings
+
+In Configuration → **Files**, or in [[Library/Config]]:
+
+```lua
+config.set("files.followEditor", true)
+```
+
+**Follow the open file** (`followEditor`, off by default): when you open a file some other way, with the page picker or a link, the browser goes to its folder with the cursor on it. Most useful with the browser docked in a sidebar. Off, the browser stays in the folder you left it in.
+
+# Implementation
+
+Files is a plug, `files.plug.js`, built from the TypeScript and Preact source next to this page:
+
+- `src/` runs in the plug's worker: it opens the browser, and opens files, closes the browser and returns focus to the editor for it.
+- `ui/` is the browser, in Preact. `ui/model.ts` lists, sorts and filters a folder; `ui/ops.ts` creates, deletes, copies and moves; `ui/space.ts` does it through SilverBullet's syscalls.
+
+Build it from the repository root with `npm install` and `npm run build`; `npm test` runs the tests.
+
+The settings are Space Lua, because a plug can't declare configuration.
+
+```space-lua
+config.defineCategory {
+  name = "Files",
+  description = "The Files browser.",
+  priority = 0,
+}
+
+config.define("files", {
+  type = "object",
+  properties = {
+    followEditor = { type = "boolean", default = false, ui = { category = "Files", label = "Follow the open file" } },
+  },
+})
+```

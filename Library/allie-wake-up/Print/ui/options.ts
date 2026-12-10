@@ -2,7 +2,8 @@
 // configured value becomes a valid one.
 
 export type Limit = { min: number; max: number; step: number };
-export type SteppedKey = "fontSize" | "lineHeight" | "paragraphSpacing" | "margin";
+export type SteppedKey =
+  "fontSize" | "lineHeight" | "paragraphSpacing" | "margin";
 export type PaperKey = "letter" | "a4" | "legal";
 
 export type PrintOptions = {

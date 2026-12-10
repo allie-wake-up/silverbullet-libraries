@@ -1,0 +1,29 @@
+name: files
+build:
+  - in: ./ui/index.tsx
+    out: ./assets/files.js
+  - type: sass
+    in: ./ui/files.scss
+    out: ./assets/files.css
+assets:
+  - "assets/**"
+functions:
+  filesPanel:
+    path: ./src/files.ts:filesPanel
+    view:
+      name: files.browser
+      title: Files
+      dock: modal
+      supportedDocks: [modal, lhs, rhs, bhs]
+  showFiles:
+    path: ./src/files.ts:showFiles
+    command:
+      name: "Files: Browse"
+  closeFiles:
+    path: ./src/files.ts:closeFiles
+  leaveFiles:
+    path: ./src/files.ts:leaveFiles
+  openFile:
+    path: ./src/files.ts:openFile
+  claimFocus:
+    path: ./src/files.ts:claimFocus

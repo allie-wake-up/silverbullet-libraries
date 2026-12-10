@@ -1,0 +1,183 @@
+// The browser's styles, inside its panel. SilverBullet's component styles
+// and the space's theme come first from panelStyles(); these lay it out.
+
+html,
+body {
+  height: 100%;
+  margin: 0;
+}
+#files-root {
+  height: 100%;
+}
+
+.files-root {
+  --files-accent: var(--ui-accent-color);
+  --files-muted: color-mix(in srgb, var(--modal-color) 55%, transparent);
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  font-family: var(--editor-code-font, ui-monospace, monospace);
+  font-size: 14px;
+  color: var(--modal-color);
+  background: var(--modal-background-color);
+  // Focused so keys reach it; the cursor row shows where you are.
+  &:focus {
+    outline: none;
+  }
+}
+
+.files-header,
+.files-status {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 6px 12px;
+  flex-shrink: 0;
+}
+.files-header {
+  border-bottom: 1px solid var(--modal-border-color);
+}
+.files-path {
+  font-weight: 600;
+  color: var(--files-accent);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.files-sort,
+.files-counts {
+  color: var(--files-muted);
+  white-space: nowrap;
+}
+.files-status {
+  border-top: 1px solid var(--modal-border-color);
+  min-height: 1.6em;
+}
+
+.files-list {
+  flex: 1;
+  overflow-y: auto;
+  padding: 4px 0;
+}
+.files-row {
+  display: grid;
+  grid-template-columns: 1.5ch 1fr 7ch 11ch;
+  gap: 12px;
+  padding: 1px 12px;
+  cursor: default;
+  white-space: nowrap;
+}
+.files-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.files-size,
+.files-time {
+  text-align: right;
+  color: var(--files-muted);
+  font-variant-numeric: tabular-nums;
+}
+.files-folder .files-name {
+  font-weight: 600;
+  color: var(--files-accent);
+}
+.files-crumb {
+  cursor: pointer;
+  &:hover {
+    text-decoration: underline;
+  }
+}
+.files-ro {
+  color: var(--files-muted);
+  font-weight: normal;
+}
+.files-mark {
+  color: var(--files-accent);
+  font-weight: 700;
+}
+.files-selected .files-name {
+  text-decoration: underline;
+  text-decoration-color: var(--files-accent);
+}
+.files-cursor {
+  background: var(--files-accent);
+  &,
+  .files-name,
+  .files-size,
+  .files-time,
+  .files-mark,
+  .files-ro {
+    color: var(--modal-background-color);
+  }
+}
+.files-empty,
+.files-hint {
+  padding: 8px 12px;
+  color: var(--files-muted);
+}
+
+.files-help table {
+  border-collapse: collapse;
+  margin: 4px 12px;
+}
+.files-help td {
+  padding: 2px 16px 2px 0;
+  vertical-align: top;
+}
+.files-keys {
+  color: var(--files-accent);
+  white-space: nowrap;
+}
+
+.files-prompt {
+  color: var(--files-accent);
+  white-space: nowrap;
+}
+.files-input {
+  flex: 1;
+  min-width: 0;
+  font: inherit;
+  color: inherit;
+  background: transparent;
+  border: 0;
+  outline: none;
+  padding: 0;
+}
+.files-message {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.files-error {
+  color: var(--danger-color);
+}
+
+// Docked, it takes the sidebar's or bottom panel's background.
+.files-docked {
+  background: transparent;
+}
+
+// Docked in a sidebar the browser can be narrow: the time goes first, then the size.
+.files-root {
+  container-type: inline-size;
+}
+@container (max-width: 420px) {
+  .files-row {
+    grid-template-columns: 1.5ch 1fr 7ch;
+  }
+  .files-time {
+    display: none;
+  }
+}
+@container (max-width: 260px) {
+  .files-row {
+    grid-template-columns: 1.5ch 1fr;
+    gap: 6px;
+    padding: 1px 8px;
+  }
+  .files-size,
+  .files-sort {
+    display: none;
+  }
+}
