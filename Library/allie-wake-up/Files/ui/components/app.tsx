@@ -17,7 +17,7 @@ import {
   switchTo,
   update,
 } from "../contexts.ts";
-import { iconName, isMarkup } from "../icons.ts";
+import { homeIcon, iconName, isMarkup } from "../icons.ts";
 import { type Action, actionFor, sortKeyFor } from "../keys.ts";
 import {
   allFolders,
@@ -152,9 +152,18 @@ export function App({
   const [pageIcons, setPageIcons] = useState<Record<string, string>>({});
   const [svgs, setSvgs] = useState<Record<string, string>>({});
   const asked = useRef(new Set<string>());
+  const fileNames = useMemo(
+    () => new Set(listing?.files.map((f) => f.name)),
+    [listing],
+  );
+  // By path; the root's is the home icon in the header.
   const icons = useMemo(
-    () => new Map(entries.map((e) => [e.path, iconName(e, pageIcons)])),
-    [entries, pageIcons],
+    () =>
+      new Map([
+        [ROOT, homeIcon(pageIcons, (p) => fileNames.has(p))],
+        ...entries.map((e) => [e.path, iconName(e, pageIcons)] as const),
+      ]),
+    [entries, pageIcons, fileNames],
   );
   useEffect(() => {
     const missing = [...new Set(icons.values())].filter(
@@ -564,18 +573,30 @@ export function App({
           {["", ...(dir ? dir.split("/") : [])].map((name, i, parts) => {
             const to = parts.slice(1, i + 1).join("/");
             const from = parts.slice(1, i + 2).join("/");
+            const label = (
+              <>
+                {i === 0 ? (
+                  <span
+                    class="files-icon files-home"
+                    aria-hidden="true"
+                    dangerouslySetInnerHTML={{ __html: iconFor(ROOT) ?? "" }}
+                  />
+                ) : null}
+                {name || "/"}
+              </>
+            );
             return (
               <span key={to}>
                 {i > 1 ? "/" : ""}
                 {to === dir ? (
-                  <span>{name || "/"}</span>
+                  <span>{label}</span>
                 ) : (
                   <a
                     class="files-crumb"
                     title={`/${to}`}
                     onClick={() => go(to, from)}
                   >
-                    {name || "/"}
+                    {label}
                   </a>
                 )}
               </span>

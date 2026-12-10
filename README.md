@@ -1,3 +1,7 @@
+---
+pageDecoration:
+  icon: sparkles
+---
 # Installation
 
 Open **Workbench → Libraries** and add this repository:

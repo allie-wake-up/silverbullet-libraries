@@ -163,7 +163,7 @@ describe("file browser", () => {
       },
     );
     await until(
-      () => root.querySelectorAll(".files-icon svg").length === 6,
+      () => root.querySelectorAll(".files-row .files-icon svg").length === 6,
       "icons",
     );
     const icons = Object.fromEntries(
@@ -190,6 +190,8 @@ describe("file browser", () => {
       ...ui.q(".files-path").querySelectorAll(".files-crumb"),
     ];
     expect(crumbs().map((c) => c.textContent)).toEqual(["/", "Songs"]);
+    await until(() => crumbs()[0].querySelector("svg"), "home icon");
+    expect(crumbs()[0].querySelector("svg").dataset.icon).toBe("house");
     crumbs()[1].click();
     await tick();
     expect(ui.path()).toBe("/Songs");

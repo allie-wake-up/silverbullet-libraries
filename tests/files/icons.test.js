@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  homeIcon,
   iconName,
   isMarkup,
 } from "../../Library/allie-wake-up/Files/ui/icons.ts";
@@ -26,6 +27,21 @@ describe("icons", () => {
     expect(iconName(entry("a.csv", "document", "text/csv"), pageIcons)).toBe(
       "file",
     );
+  });
+
+  it("show the home page's icon for the root: index, else README, else a house", () => {
+    const icons = { "index.md": "rocket", "README.md": "book" };
+    const only =
+      (...names) =>
+      (path) =>
+        names.includes(path);
+    expect(homeIcon(icons, only("index.md", "README.md"))).toBe("rocket");
+    expect(homeIcon(icons, only("README.md"))).toBe("book");
+    expect(homeIcon(icons, only())).toBe("house");
+    expect(homeIcon({}, only("index.md"))).toBe("house");
+    expect(
+      homeIcon({ "README.md": "book" }, only("index.md", "README.md")),
+    ).toBe("house");
   });
 
   it("tell SVG markup from an icon's name", () => {
