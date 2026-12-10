@@ -96,13 +96,9 @@ describe("sorting and filtering", () => {
       names(sortEntries(entries, { key: "extension", reverse: false })),
     ).toEqual(["Zed", ".dot", "b10.md", "b9.txt"]);
   });
-  it("hides dotfiles unless asked, and filters by name ignoring case", () => {
-    expect(
-      names(visibleEntries(entries, { showHidden: false, filter: "" })),
-    ).not.toContain(".dot");
-    expect(
-      names(visibleEntries(entries, { showHidden: true, filter: "B1" })),
-    ).toEqual(["b10.md"]);
+  it("hides dotfiles, and filters by name ignoring case", () => {
+    expect(names(visibleEntries(entries, ""))).not.toContain(".dot");
+    expect(names(visibleEntries(entries, "B1"))).toEqual(["b10.md"]);
   });
 });
 

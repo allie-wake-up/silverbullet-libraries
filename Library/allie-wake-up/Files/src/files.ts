@@ -1,5 +1,5 @@
 import { syscall } from "@silverbulletmd/silverbullet/syscall";
-import { asset, editor } from "@silverbulletmd/silverbullet/syscalls";
+import { asset, config, editor } from "@silverbulletmd/silverbullet/syscalls";
 import { panelStyles } from "@silverbulletmd/silverbullet/lib/panel_styles";
 import type {
   PanelViewContext,
@@ -66,9 +66,13 @@ export async function openFile(
   path: string,
   dock: PanelViewDock = "modal",
   ed: Editor = editor,
+  closeDocked?: boolean,
 ) {
-  if (dock === "modal") {
-    await ed.hidePanel("modal");
+  if (
+    dock === "modal" ||
+    (closeDocked ?? (await config.get<boolean>("files.closeOnOpen", false)))
+  ) {
+    await ed.hidePanel(dock);
   }
   await ed.navigate(isPagePath(path) ? pageName(path) : path);
   await ed.focus();

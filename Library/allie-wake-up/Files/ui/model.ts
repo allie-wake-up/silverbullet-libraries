@@ -149,14 +149,11 @@ export function sortEntries(entries: Entry[], sort: Sort): Entry[] {
   });
 }
 
-export function visibleEntries(
-  entries: Entry[],
-  { showHidden, filter }: { showHidden: boolean; filter: string },
-): Entry[] {
+export function visibleEntries(entries: Entry[], filter: string): Entry[] {
   const needle = filter.toLowerCase();
   return entries.filter(
     (e) =>
-      (showHidden || !e.name.startsWith(".")) &&
+      !e.name.startsWith(".") &&
       (!needle || e.name.toLowerCase().includes(needle)),
   );
 }

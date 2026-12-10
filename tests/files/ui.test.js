@@ -171,10 +171,10 @@ describe("file browser", () => {
     expect(ui.host.left).toBe(0);
   });
 
-  it("shows dotfiles with .", async () => {
+  it("never shows dotfiles", async () => {
     const ui = await open(SPACE);
     await ui.key(".");
-    expect(ui.names()).toContain(".hidden");
+    expect(ui.names()).not.toContain(".hidden");
   });
 
   it("sorts with t and a key, and reverses with t r", async () => {

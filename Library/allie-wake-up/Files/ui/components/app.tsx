@@ -91,7 +91,6 @@ export function App({
   const [cursor, setCursor] = useState<string | null>(current || null);
   const [selection, setSelection] = useState<Set<string>>(() => new Set());
   const [sort, setSort] = useState<Sort>({ key: "name", reverse: false });
-  const [showHidden, setShowHidden] = useState(false);
   const [filter, setFilter] = useState("");
   const [mode, setMode] = useState<Mode>(LIST);
   const [message, setMessage] = useState<Message | null>(null);
@@ -111,14 +110,11 @@ export function App({
     () =>
       listing
         ? sortEntries(
-            visibleEntries(listDir(dir, listing.files, folders), {
-              showHidden,
-              filter,
-            }),
+            visibleEntries(listDir(dir, listing.files, folders), filter),
             sort,
           )
         : [],
-    [listing, folders, dir, showHidden, filter, sort],
+    [listing, folders, dir, filter, sort],
   );
   const found = entries.findIndex((e) => e.path === cursor);
   const index = found >= 0 ? found : 0;
@@ -284,8 +280,6 @@ export function App({
         return;
       case "filter":
         return setMode({ kind: "filter" });
-      case "toggleHidden":
-        return setShowHidden((s) => !s);
       case "select":
         if (entry) {
           setSelection((s) => toggle(s, entry.path));
@@ -528,12 +522,7 @@ export function App({
           })}
         </span>
         <span class="files-sort">
-          {[
-            `${sort.key} ${sort.reverse ? "↑" : "↓"}`,
-            showHidden ? "dotfiles" : "",
-          ]
-            .filter(Boolean)
-            .join(" · ")}
+          {sort.key} {sort.reverse ? "↑" : "↓"}
         </span>
       </div>
       {mode.kind === "help" ? (

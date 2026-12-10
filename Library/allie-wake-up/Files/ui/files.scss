@@ -16,7 +16,7 @@ body {
   display: flex;
   flex-direction: column;
   height: 100%;
-  font-family: var(--editor-code-font, ui-monospace, monospace);
+  font-family: var(--editor-monospace-font, ui-monospace, monospace);
   font-size: 14px;
   color: var(--modal-color);
   background: var(--modal-background-color);

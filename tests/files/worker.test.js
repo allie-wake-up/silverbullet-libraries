@@ -84,7 +84,17 @@ describe("worker side", () => {
       ["focus"],
     ]);
     const docked = fakeEditor();
-    await openFile("img/x.png", "bhs", docked);
+    await openFile("img/x.png", "bhs", docked, false);
     expect(docked.calls).toEqual([["navigate", "img/x.png"], ["focus"]]);
+  });
+
+  it("closes a dock on opening a file when files.closeOnOpen is on", async () => {
+    const docked = fakeEditor();
+    await openFile("Songs/A.md", "lhs", docked, true);
+    expect(docked.calls).toEqual([
+      ["hide", "lhs"],
+      ["navigate", "Songs/A"],
+      ["focus"],
+    ]);
   });
 });

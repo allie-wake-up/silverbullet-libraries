@@ -22,7 +22,6 @@ Run **Files: Browse** from the command palette (it has no key binding; add one i
 | `~`                             | Go to the root of the space                                                  |
 | `-`                             | Go back to the previous folder                                               |
 | `/`                             | Filter the folder as you type: `Enter` keeps the filter, `Esc` clears it     |
-| `.`                             | Show or hide dotfiles                                                        |
 | `Space`                         | Select or unselect, then move down                                           |
 | `a` `A` `u`                     | Select all, invert the selection, unselect all                               |
 | `n`                             | New: `Ideas` makes the page `Ideas.md`, `Ideas/` a folder, `data.csv` a file |
@@ -39,7 +38,7 @@ The selection stays as you move between folders, as in nnn: select files in one 
 
 You can also click a row to put the cursor on it, and double-click to open it.
 
-**Where it shows.** It opens as a modal window. Use the placement button in its header, as with SilverBullet's own views, to move it to the left or right sidebar or the bottom panel instead. Docked, it stays open: opening a file and `Esc` hand the keyboard back to the editor, **Files: Browse** gives it the keyboard again, and `q` closes it. In a narrow sidebar the time and size columns make way for the names.
+**Where it shows.** It opens as a modal window. Use the placement button in its header, as with SilverBullet's own views, to move it to the left or right sidebar or the bottom panel instead. Docked, it stays open (unless you set **Close the docked browser on open**, below): opening a file and `Esc` hand the keyboard back to the editor, **Files: Browse** gives it the keyboard again, and `q` closes it. In a narrow sidebar the time and size columns make way for the names.
 
 **Links follow moves.** Renaming or moving a page, document or folder goes through SilverBullet's own rename, so links to it across the space are updated, as with **Page: Rename**. Copies are new files: links keep pointing at the original.
 
@@ -57,9 +56,12 @@ In Configuration → **Files**, or in [[Library/Config]]:
 
 ```lua
 config.set("files.followEditor", true)
+config.set("files.closeOnOpen", true)
 ```
 
 **Follow the open file** (`followEditor`, off by default): when you open a file some other way, with the page picker or a link, the browser goes to its folder with the cursor on it. Most useful with the browser docked in a sidebar. Off, the browser stays in the folder you left it in.
+
+**Close the docked browser on open** (`closeOnOpen`, off by default): opening a file from a browser docked in a sidebar or the bottom panel closes it, as the modal does. Off, a docked browser stays open.
 
 # Implementation
 
@@ -83,6 +85,7 @@ config.define("files", {
   type = "object",
   properties = {
     followEditor = { type = "boolean", default = false, ui = { category = "Files", label = "Follow the open file" } },
+    closeOnOpen = { type = "boolean", default = false, ui = { category = "Files", label = "Close the docked browser on open" } },
   },
 })
 ```

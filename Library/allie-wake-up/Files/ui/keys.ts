@@ -12,7 +12,6 @@ export type Action =
   | "root"
   | "back"
   | "filter"
-  | "toggleHidden"
   | "select"
   | "selectAll"
   | "invertSelection"
@@ -50,7 +49,6 @@ const plain: Record<string, Action> = {
   "~": "root",
   "-": "back",
   "/": "filter",
-  ".": "toggleHidden",
   " ": "select",
   a: "selectAll",
   A: "invertSelection",
@@ -101,7 +99,6 @@ export const HELP: [string, string][] = [
   ["~", "Space root"],
   ["-", "Previous folder"],
   ["/", "Filter (Enter keeps it, Esc clears it)"],
-  [".", "Show or hide dotfiles"],
   ["Space", "Select or unselect, then move down"],
   ["a  A  u", "Select all, invert, unselect all"],
   ["n", "New: name/ makes a folder, no extension a page"],
