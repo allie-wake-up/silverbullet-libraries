@@ -9,6 +9,7 @@ export type Entry = {
   size: number; // a folder's is the total of the files in it
   modified: number;
   readOnly: boolean;
+  contentType: string; // "" for a folder
 };
 
 export type SortKey = "name" | "size" | "time" | "extension";
@@ -92,6 +93,7 @@ export function listDir(
         size: 0,
         modified: 0,
         readOnly: false,
+        contentType: "",
       });
     }
   }
@@ -109,6 +111,7 @@ export function listDir(
         size: file.size,
         modified: file.lastModified,
         readOnly: file.perm === "ro",
+        contentType: file.contentType,
       });
       continue;
     }

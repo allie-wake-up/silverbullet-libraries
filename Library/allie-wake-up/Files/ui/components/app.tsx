@@ -17,6 +17,7 @@ import {
   switchTo,
   update,
 } from "../contexts.ts";
+import { iconName, isMarkup } from "../icons.ts";
 import { type Action, actionFor, sortKeyFor } from "../keys.ts";
 import {
   allFolders,
@@ -138,9 +139,41 @@ export function App({
   const entry: Entry | undefined = entries[index];
 
   const refresh = async () => {
-    const next = await space.list();
+    const [next, icons] = await Promise.all([
+      space.list(),
+      // Without the index, rows show the default icons.
+      host.pageIcons().catch(() => ({})),
+    ]);
+    setPageIcons(icons);
     setListing(next);
     return next;
+  };
+
+  const [pageIcons, setPageIcons] = useState<Record<string, string>>({});
+  const [svgs, setSvgs] = useState<Record<string, string>>({});
+  const asked = useRef(new Set<string>());
+  const icons = useMemo(
+    () => new Map(entries.map((e) => [e.path, iconName(e, pageIcons)])),
+    [entries, pageIcons],
+  );
+  useEffect(() => {
+    const missing = [...new Set(icons.values())].filter(
+      (name) => !isMarkup(name) && !asked.current.has(name),
+    );
+    if (!missing.length) {
+      return;
+    }
+    for (const name of missing) {
+      asked.current.add(name);
+    }
+    host
+      .iconSvgs(missing)
+      .then((found) => setSvgs((s) => ({ ...s, ...found })))
+      .catch(() => {});
+  }, [icons]);
+  const iconFor = (path: string) => {
+    const name = icons.get(path);
+    return name && (isMarkup(name) ? name : svgs[name]);
   };
 
   useEffect(() => {
@@ -571,6 +604,7 @@ export function App({
           loading={!listing}
           filtered={!!filter}
           now={now}
+          iconFor={iconFor}
           onPick={setCursor}
           onOpen={(path) => {
             setCursor(path);

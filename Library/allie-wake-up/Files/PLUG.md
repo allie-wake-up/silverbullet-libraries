@@ -43,6 +43,8 @@ You can also click a row to put the cursor on it, click a name to open it, click
 
 **Where it shows.** It opens as a modal window. Use the placement button in its header, as with SilverBullet's own views, to move it to the left or right sidebar or the bottom panel instead. Docked, it stays open (unless you set **Close the docked browser on open**, below): opening a file and `Esc` hand the keyboard back to the editor, **Files: Browse** gives it the keyboard again, and `q` closes it. In a narrow sidebar the time and size columns make way for the names.
 
+**Icons.** A page shows its own icon, set with `pageDecoration.icon` as for the rest of SilverBullet; otherwise pages, folders, images and other documents get SilverBullet's default icons for them.
+
 **Links follow moves.** Renaming or moving a page, document or folder goes through SilverBullet's own rename, so links to it across the space are updated, as with **Page: Rename**. Copies are new files: links keep pointing at the original.
 
 **What it won't do:**

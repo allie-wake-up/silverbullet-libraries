@@ -63,6 +63,18 @@ describe("listing a folder", () => {
     ).toEqual(["Live", "One.md"]);
   });
 
+  it("carries a file's content type, and none for a folder", () => {
+    const typed = [
+      { ...file("a.png"), contentType: "image/png" },
+      file("B/c.md"),
+    ];
+    const entries = listDir("", typed, allFolders(typed, null));
+    expect(entries.map((e) => [e.name, e.contentType]).sort()).toEqual([
+      ["B", ""],
+      ["a.png", "image/png"],
+    ]);
+  });
+
   it("marks a folder holding a read-only file read-only", () => {
     const ro = [file("Lib/x.md", 1, 0, "ro")];
     expect(listDir("", ro, allFolders(ro, null))[0].readOnly).toBe(true);

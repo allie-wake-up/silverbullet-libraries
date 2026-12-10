@@ -30,6 +30,13 @@ async function open(spaceOpts, current = "", extra = {}) {
   host.editorPath = async () => host.editorFile;
   host.saved = null;
   host.save = async (contexts) => (host.saved = contexts);
+  host.pageIcons = async () => extra.pageIcons ?? {};
+  host.iconSvgs = async (names) =>
+    Object.fromEntries(
+      names
+        .filter((n) => n !== "unknown")
+        .map((n) => [n, `<svg data-icon="${n}" width="10" height="10"></svg>`]),
+    );
   host.claimFocus = async () => !!extra.claim;
   root = document.createElement("div");
   root.style.height = "400px";
@@ -131,6 +138,49 @@ describe("file browser", () => {
     row("Songs/").querySelector(".files-open").click();
     await tick();
     expect(ui.path()).toBe("/Songs");
+  });
+
+  it("shows each row's icon: a page's own, else one for its kind", async () => {
+    await open(
+      {
+        files: {
+          "Plain.md": "",
+          "Starred.md": "",
+          "Drawn.md": "",
+          "Odd.md": "",
+          "pic.png": "",
+          "data.csv": "",
+        },
+        folders: ["Box"],
+      },
+      "",
+      {
+        pageIcons: {
+          "Starred.md": "star",
+          "Drawn.md": '<svg data-icon="drawn"></svg>',
+          "Odd.md": "unknown",
+        },
+      },
+    );
+    await until(
+      () => root.querySelectorAll(".files-icon svg").length === 6,
+      "icons",
+    );
+    const icons = Object.fromEntries(
+      [...root.querySelectorAll(".files-row")].map((r) => [
+        r.querySelector(".files-open").textContent,
+        r.querySelector(".files-icon svg")?.dataset.icon ?? null,
+      ]),
+    );
+    expect(icons).toEqual({
+      "Box/": "folder",
+      "Drawn.md": "drawn",
+      "Odd.md": null,
+      "Plain.md": "file-text",
+      "Starred.md": "star",
+      "data.csv": "file",
+      "pic.png": "image",
+    });
   });
 
   it("goes to a folder by clicking its part of the path", async () => {

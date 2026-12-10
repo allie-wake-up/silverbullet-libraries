@@ -12,6 +12,7 @@ type Props = {
   now?: number;
   onPick(path: string): void;
   onOpen(path: string): void;
+  iconFor(path: string): string | undefined; // SVG markup
 };
 
 export function FileList({
@@ -24,6 +25,7 @@ export function FileList({
   now,
   onPick,
   onOpen,
+  iconFor,
 }: Props) {
   const cursorRef = useRef<HTMLDivElement>(null);
   // Not scrollIntoView: that also scrolls SilverBullet's modal around the panel.
@@ -56,6 +58,7 @@ export function FileList({
       {entries.map((e) => {
         const isCursor = e.path === cursor;
         const selected = selection.has(e.path);
+        const icon = iconFor(e.path);
         return (
           <div
             key={e.path}
@@ -68,6 +71,13 @@ export function FileList({
           >
             <span class="files-mark">{selected ? "+" : ""}</span>
             <span class="files-name">
+              {/* SilverBullet's own icon markup, or the page's decoration;
+                  the span holds its place while the icon loads. */}
+              <span
+                class="files-icon"
+                aria-hidden="true"
+                dangerouslySetInnerHTML={{ __html: icon ?? "" }}
+              />
               <span
                 class="files-open"
                 onClick={(ev) => {

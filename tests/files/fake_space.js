@@ -38,7 +38,11 @@ export function fakeSpace({
           name,
           created: 0,
           lastModified: 1000,
-          contentType: "",
+          contentType: name.endsWith(".md")
+            ? "text/markdown"
+            : name.endsWith(".png")
+              ? "image/png"
+              : "application/octet-stream",
           size: data.length,
           perm: readOnly.includes(name) ? "ro" : "rw",
         })),
