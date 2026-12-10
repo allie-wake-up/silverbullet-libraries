@@ -24,6 +24,10 @@ export type Action =
   | "sort"
   | "refresh"
   | "help"
+  | "context1"
+  | "context2"
+  | "context3"
+  | "context4"
   | "quit"
   | "leave";
 
@@ -63,6 +67,10 @@ const plain: Record<string, Action> = {
   t: "sort",
   R: "refresh",
   "?": "help",
+  "1": "context1",
+  "2": "context2",
+  "3": "context3",
+  "4": "context4",
   q: "quit",
   Escape: "leave",
 };
@@ -108,6 +116,7 @@ export const HELP: [string, string][] = [
   ["v", "Move selection here (links follow)"],
   ["t then n s t e r", "Sort by name, size, time, extension; reverse"],
   ["R  ^l", "Refresh"],
+  ["1 2 3 4", "Switch context; 1• follows the open file"],
   ["?", "This help"],
   ["q", "Close"],
   ["Esc", "Back to the editor (a docked browser stays open)"],

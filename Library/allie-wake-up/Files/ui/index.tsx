@@ -12,6 +12,7 @@ if (!root) throw new Error("files-root not found");
 render(
   h(App, {
     current: __FILES.current,
+    saved: __FILES.saved,
     space: syscallSpace,
     host: workerHost(__FILES.dock),
     docked: __FILES.dock !== "modal",

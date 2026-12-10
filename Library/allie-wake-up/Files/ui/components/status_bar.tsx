@@ -105,7 +105,7 @@ function TextInput({
   const ref = useRef<HTMLInputElement>(null);
   useLayoutEffect(() => {
     const input = ref.current!;
-    input.focus();
+    input.focus({ preventScroll: true });
     // Rename selects the name before its extension, ready to retype.
     const text = input.value;
     const ext = extensionOf(text);

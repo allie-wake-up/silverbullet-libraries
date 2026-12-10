@@ -6,6 +6,17 @@ import {
   useState,
 } from "preact/hooks";
 import type { Host } from "../host.ts";
+import {
+  type Context,
+  type Contexts,
+  FOLLOWING,
+  goTo,
+  restore,
+  settle,
+  showFile,
+  switchTo,
+  update,
+} from "../contexts.ts";
 import { type Action, actionFor, sortKeyFor } from "../keys.ts";
 import {
   allFolders,
@@ -37,6 +48,7 @@ import { StatusBar } from "./status_bar.tsx";
 
 export type AppProps = {
   current: string; // the path open in the editor
+  saved?: Contexts | null; // as the browser was left last time
   space: SpaceApi;
   host: Host;
   docked?: boolean; // in a sidebar or the bottom panel, not the modal
@@ -76,6 +88,7 @@ export function summary(verb: string, result: OpResult): Message {
 // The file browser: a folder's entries, moved through with the keyboard.
 export function App({
   current,
+  saved = null,
   space,
   host,
   docked = false,
@@ -86,18 +99,22 @@ export function App({
   const [virtualFolders, setVirtualFolders] = useState<Set<string>>(
     () => new Set(),
   );
-  const [dir, setDir] = useState(() => parentOf(current));
-  const [prevDir, setPrevDir] = useState<string | null>(null);
-  const [cursor, setCursor] = useState<string | null>(current || null);
+  const [contexts, setContexts] = useState(() => restore(saved, current));
   const [selection, setSelection] = useState<Set<string>>(() => new Set());
-  const [sort, setSort] = useState<Sort>({ key: "name", reverse: false });
-  const [filter, setFilter] = useState("");
   const [mode, setMode] = useState<Mode>(LIST);
   const [message, setMessage] = useState<Message | null>(null);
   const [busy, setBusy] = useState(false);
-  const cursorByDir = useRef(new Map<string, string>());
   const rootRef = useRef<HTMLDivElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
+
+  const { dir, prevDir, cursor, filter, sort } =
+    contexts.list[contexts.active]!;
+  const change = (fn: (c: Context) => Context) =>
+    setContexts((cs) => update(cs, cs.active, fn));
+  const setCursor = (path: string) => change((c) => ({ ...c, cursor: path }));
+  const setFilter = (f: string) => change((c) => ({ ...c, filter: f }));
+  const setSort = (fn: (s: Sort) => Sort) =>
+    change((c) => ({ ...c, sort: fn(c.sort) }));
 
   const folders = useMemo(
     () =>
@@ -130,25 +147,28 @@ export function App({
     refresh().catch((e) =>
       setMessage({ text: `Couldn't list the space: ${e}`, error: true }),
     );
+    // preventScroll here and below: focus also scrolls SilverBullet's modal.
     if (!docked) {
-      rootRef.current?.focus();
+      rootRef.current?.focus({ preventScroll: true });
     } else {
       // Focusing here takes it from the editor, so only when asked for.
-      host.claimFocus().then((claim) => claim && rootRef.current?.focus());
+      host
+        .claimFocus()
+        .then(
+          (claim) => claim && rootRef.current?.focus({ preventScroll: true }),
+        );
     }
   }, []);
 
-  // A folder that went away (moved, deleted, renamed) leaves us in the
-  // nearest one still there.
   useEffect(() => {
-    if (listing && dir !== ROOT && !folders.has(dir)) {
-      let d = parentOf(dir);
-      while (d !== ROOT && !folders.has(d)) {
-        d = parentOf(d);
-      }
-      setDir(d);
+    if (listing) {
+      setContexts((cs) => settle(cs, folders));
     }
-  }, [listing, folders, dir]);
+  }, [listing, folders]);
+
+  useEffect(() => {
+    host.save(contexts);
+  }, [contexts]);
 
   // Takes the keyboard back from a closed prompt, which leaves it on the body.
   useLayoutEffect(() => {
@@ -160,19 +180,14 @@ export function App({
       (doc.activeElement === doc.body || root.contains(doc.activeElement)) &&
       (mode.kind === "list" || mode.kind === "sort")
     ) {
-      root.focus();
+      root.focus({ preventScroll: true });
     }
   }, [mode]);
 
-  const go = (to: string, cursorTo?: string) => {
-    if (entry) {
-      cursorByDir.current.set(dir, entry.path);
-    }
-    setPrevDir(dir);
-    setDir(to);
-    setFilter("");
-    setCursor(cursorTo ?? cursorByDir.current.get(to) ?? null);
-  };
+  const go = (to: string, cursorTo?: string) =>
+    change((c) => goTo(c, to, entry?.path, cursorTo));
+
+  const switchContext = (n: number) => setContexts((cs) => switchTo(cs, n));
 
   const moveCursor = (to: number) => {
     const target = entries[Math.max(0, Math.min(entries.length - 1, to))];
@@ -324,6 +339,11 @@ export function App({
         return void refresh();
       case "help":
         return setMode({ kind: "help" });
+      case "context1":
+      case "context2":
+      case "context3":
+      case "context4":
+        return switchContext(Number(action.slice(-1)) - 1);
       case "quit":
         return void host.close();
       case "leave":
@@ -349,7 +369,7 @@ export function App({
       if (key === "reverse") {
         setSort((s) => ({ ...s, reverse: !s.reverse }));
       } else if (key) {
-        setSort({ key, reverse: false });
+        setSort(() => ({ key, reverse: false }));
       }
       setMode(LIST);
       return;
@@ -400,33 +420,25 @@ export function App({
     return () => win.removeEventListener("keydown", listener);
   }, []);
 
-  // With files.followEditor on, a file opened elsewhere (the page picker, a
-  // link) brings the browser to its folder, the cursor on it.
-  const follow = (path: string) => {
-    if (parentOf(path) === dir) {
-      setCursor(path);
-    } else {
-      go(parentOf(path), path);
-    }
-  };
-  const followRef = useRef(follow);
-  followRef.current = follow;
-  const idle = mode.kind === "list" && !busy;
-  const idleRef = useRef(idle);
-  idleRef.current = idle;
+  // A file opened elsewhere (the page picker, a link) brings the following
+  // context to its folder, the cursor on it; not under an open prompt.
+  const canFollow =
+    contexts.active !== FOLLOWING || (mode.kind === "list" && !busy);
+  const canFollowRef = useRef(canFollow);
+  canFollowRef.current = canFollow;
   useEffect(() => {
     let seen = current;
     let looking = false;
     const look = async () => {
-      if (looking || !idleRef.current || document.hidden) {
+      if (looking || !canFollowRef.current || document.hidden) {
         return;
       }
       looking = true;
       try {
-        const path = await host.followedPath();
-        if (path && path !== seen && idleRef.current) {
+        const path = await host.editorPath();
+        if (path && path !== seen && canFollowRef.current) {
           seen = path;
-          followRef.current(path);
+          setContexts((cs) => update(cs, FOLLOWING, (c) => showFile(c, path)));
         }
       } catch {
         // The editor between pages: look again next time.
@@ -497,6 +509,22 @@ export function App({
       tabIndex={-1}
       ref={rootRef}
     >
+      <div class="files-contexts">
+        {contexts.list.map((c, i) => (
+          <a
+            key={i}
+            class={`files-context${i === contexts.active ? " files-active" : ""}${c ? "" : " files-unused"}`}
+            title={`${i + 1}${c ? `: /${c.dir}` : ""}${i === FOLLOWING ? " (follows the open file)" : ""}`}
+            onClick={() => mode.kind === "list" && switchContext(i)}
+          >
+            {i + 1}
+            {i === FOLLOWING ? "•" : ""}
+            {c ? (
+              <span class="files-context-dir">{baseName(c.dir) || "/"}</span>
+            ) : null}
+          </a>
+        ))}
+      </div>
       <div class="files-header">
         <span class="files-path">
           {/* Each part goes to its folder, landing on the one you came from. */}

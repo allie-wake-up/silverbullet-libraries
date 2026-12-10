@@ -1,5 +1,5 @@
 import type { RefObject } from "preact";
-import { useEffect, useRef } from "preact/hooks";
+import { useLayoutEffect, useRef } from "preact/hooks";
 import { type Entry, formatSize, formatTime } from "../model.ts";
 
 type Props = {
@@ -26,8 +26,20 @@ export function FileList({
   onOpen,
 }: Props) {
   const cursorRef = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    cursorRef.current?.scrollIntoView({ block: "nearest" });
+  // Not scrollIntoView: that also scrolls SilverBullet's modal around the panel.
+  useLayoutEffect(() => {
+    const list = listRef.current;
+    const row = cursorRef.current;
+    if (!list || !row) {
+      return;
+    }
+    const top = row.offsetTop - list.offsetTop;
+    const bottom = top + row.offsetHeight;
+    if (top < list.scrollTop) {
+      list.scrollTop = top;
+    } else if (bottom > list.scrollTop + list.clientHeight) {
+      list.scrollTop = bottom - list.clientHeight;
+    }
   }, [cursor, entries]);
 
   if (!entries.length) {

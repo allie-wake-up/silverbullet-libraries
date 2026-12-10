@@ -21,7 +21,7 @@ export default defineConfig({
           environment: "node",
           include: [
             "tests/print/{options,text,worker}.test.js",
-            "tests/files/{model,ops,worker}.test.js",
+            "tests/files/{model,ops,worker,contexts}.test.js",
           ],
         },
       },

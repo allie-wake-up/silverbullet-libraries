@@ -45,6 +45,40 @@ body {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+// One tab per context, named for its folder; they shrink, the active one last.
+.files-contexts {
+  display: flex;
+  flex-shrink: 0;
+  padding: 0 12px;
+  border-bottom: 1px solid var(--modal-border-color);
+}
+.files-context {
+  display: flex;
+  gap: 0.5ch;
+  min-width: 0;
+  padding: 3px 8px;
+  cursor: pointer;
+  white-space: nowrap;
+  color: var(--files-muted);
+  & + & {
+    border-left: 1px solid var(--modal-border-color);
+  }
+}
+.files-context-dir {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.files-unused {
+  flex-shrink: 0;
+  opacity: 0.5;
+}
+.files-active {
+  flex-shrink: 0;
+  max-width: 50%;
+  color: var(--modal-background-color);
+  background: var(--files-accent);
+  opacity: 1;
+}
 .files-sort,
 .files-counts {
   color: var(--files-muted);
@@ -177,7 +211,8 @@ body {
     padding: 1px 8px;
   }
   .files-size,
-  .files-sort {
+  .files-sort,
+  .files-context-dir {
     display: none;
   }
 }

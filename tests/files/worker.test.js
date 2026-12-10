@@ -6,6 +6,7 @@ import {
   leaveFiles,
   openFile,
   panelScript,
+  saveContexts,
   showFiles,
 } from "../../Library/allie-wake-up/Files/src/files.ts";
 
@@ -55,9 +56,34 @@ describe("worker side", () => {
   });
 
   it("hands the panel its data", () => {
-    const data = { current: "Songs/A</script>.md", dock: "rhs" };
+    const data = {
+      current: "Songs/A</script>.md",
+      dock: "rhs",
+      saved: { list: [null], active: 0 },
+    };
     new Function(panelScript(data, "globalThis.__seen = __FILES;"))();
     expect(globalThis.__seen).toEqual(data);
+  });
+
+  it("hands the panel the contexts it saved last time", async () => {
+    const saved = { list: [null, null, null, null], active: 2 };
+    saveContexts(saved);
+    const realSyscall = globalThis.syscall;
+    globalThis.syscall = async (name) =>
+      name === "editor.getCurrentPath"
+        ? "A.md"
+        : name === "asset.readAsset"
+          ? "data:text/plain;base64,"
+          : "";
+    let panel;
+    try {
+      panel = await filesPanel({ dock: "modal" });
+    } finally {
+      globalThis.syscall = realSyscall;
+    }
+    expect(panel.script).toContain(
+      `var __FILES = ${JSON.stringify({ current: "A.md", dock: "modal", saved })};`,
+    );
   });
 
   it("closes the browser wherever it is", async () => {

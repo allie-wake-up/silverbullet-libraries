@@ -26,14 +26,23 @@ async function open(spaceOpts, current = "", extra = {}) {
   host.open = async (p) => host.opened.push(p);
   host.close = async () => host.closed++;
   host.leave = async () => host.left++;
-  host.editorPath = null; // what followedPath reports: null when not following
-  host.followedPath = async () => host.editorPath;
+  host.editorFile = current;
+  host.editorPath = async () => host.editorFile;
+  host.saved = null;
+  host.save = async (contexts) => (host.saved = contexts);
   host.claimFocus = async () => !!extra.claim;
   root = document.createElement("div");
   root.style.height = "400px";
   document.body.append(root);
   render(
-    h(App, { current, space, host, docked: extra.docked, followEvery: 10 }),
+    h(App, {
+      current,
+      saved: extra.saved,
+      space,
+      host,
+      docked: extra.docked,
+      followEvery: 10,
+    }),
     root,
   );
   const q = (sel) => root.querySelector(sel);
@@ -297,37 +306,113 @@ describe("file browser", () => {
     await until(() => document.activeElement === ui.q(".files-root"), "focus");
   });
 
-  it("follows a file opened elsewhere to its folder, when following", async () => {
+  it("follows a file opened elsewhere to its folder in context 1", async () => {
     const ui = await open(SPACE, "index.md", { docked: true });
-    ui.host.editorPath = "Songs/Live/Three.md";
+    ui.host.editorFile = "Songs/Live/Three.md";
     await until(() => ui.path() === "/Songs/Live", "following");
     expect(ui.cursor()).toBe("Three.md");
-    ui.host.editorPath = "Songs/Live/Three.md";
     await ui.keys("h");
     await new Promise((r) => setTimeout(r, 50));
     expect(ui.path()).toBe("/Songs");
-    ui.host.editorPath = "pic.png";
+    ui.host.editorFile = "pic.png";
     await until(() => ui.path() === "/", "following back");
     expect(ui.cursor()).toBe("pic.png");
   });
 
-  it("stays in its folder when not following", async () => {
-    const ui = await open(SPACE, "Songs/One.md", { docked: true });
-    ui.host.followedPath = async () => null;
-    await ui.keys("h");
+  it("follows in context 1 only, even while in another", async () => {
+    const ui = await open(SPACE, "index.md");
+    await ui.key("2");
+    ui.host.editorFile = "Songs/One.md";
     await new Promise((r) => setTimeout(r, 50));
     expect(ui.path()).toBe("/");
+    await ui.key("1");
+    expect(ui.path()).toBe("/Songs");
+    expect(ui.cursor()).toBe("One.md");
+  });
+
+  it("keeps a folder, cursor, filter and sort per context, and the selection across them", async () => {
+    const ui = await open(SPACE, "Songs/One.md");
+    const contexts = () =>
+      [...ui.q(".files-contexts").children].map(
+        (c) =>
+          c.textContent + (c.classList.contains("files-active") ? "*" : ""),
+      );
+    expect(contexts()).toEqual(["1•Songs*", "2", "3", "4"]);
+    await ui.key(" ");
+    await ui.key("2");
+    expect(contexts()).toEqual(["1•Songs", "2Songs*", "3", "4"]);
+    expect(ui.path()).toBe("/Songs"); // a new context starts where you are
+    await ui.keys("h");
+    expect(contexts()).toEqual(["1•Songs", "2/*", "3", "4"]);
+    await ui.keys("t", "s", "/");
+    await ui.type("o");
+    await ui.key("Enter");
+    expect(ui.names()).toEqual(["Songs/"]);
+    await ui.key("1");
+    expect(ui.path()).toBe("/Songs");
+    expect(ui.cursor()).toBe("Two.md");
+    expect(ui.q(".files-sort").textContent).toBe("name ↓");
+    ui.q(".files-contexts").children[1].click();
+    await tick();
+    expect(ui.path()).toBe("/");
+    expect(ui.q(".files-sort").textContent).toBe("size ↓");
+    expect(ui.names()).toEqual(["Songs/"]);
+    expect(ui.status()).toContain("/o");
+    expect(ui.status()).toContain("1 selected");
+  });
+
+  it("comes back as it was left, with context 1 on the open file", async () => {
+    const first = await open(SPACE, "index.md");
+    await first.keys("2", "g", "j", "l");
+    expect(first.path()).toBe("/Songs");
+    const saved = first.host.saved;
+    render(null, root);
+    root.remove();
+    const ui = await open(SPACE, "Songs/Live/Three.md", { saved });
+    expect(ui.path()).toBe("/Songs");
+    await ui.key("1");
+    expect(ui.path()).toBe("/Songs/Live");
+    expect(ui.cursor()).toBe("Three.md");
   });
 
   it("doesn't follow while a prompt is open, but catches up after", async () => {
     const ui = await open(SPACE, "index.md", { docked: true });
     await ui.key("n");
-    ui.host.editorPath = "Songs/One.md";
+    ui.host.editorFile = "Songs/One.md";
     await new Promise((r) => setTimeout(r, 50));
     expect(ui.path()).toBe("/");
     expect(ui.q(".files-input")).not.toBeNull();
     await ui.key("Escape");
     await until(() => ui.path() === "/Songs", "catching up");
+  });
+
+  it("keeps the cursor in view by scrolling only the list", async () => {
+    const files = {};
+    for (let i = 10; i < 70; i++) {
+      files[`f${i}.md`] = "";
+    }
+    const ui = await open({ files });
+    // SilverBullet's modal, clipping a panel a little taller than itself.
+    const modal = document.createElement("div");
+    modal.style.cssText = "height: 380px; overflow: hidden";
+    root.replaceWith(modal);
+    modal.append(root);
+    const list = ui.q(".files-list");
+    list.style.cssText = "height: 370px; overflow-y: auto";
+    const inView = () => {
+      const row = ui.q(".files-cursor").getBoundingClientRect();
+      const box = list.getBoundingClientRect();
+      return row.top >= box.top && row.bottom <= box.bottom;
+    };
+    await ui.key("G");
+    expect(ui.cursor()).toBe("f69.md");
+    expect(list.scrollTop).toBeGreaterThan(0);
+    expect(inView()).toBe(true);
+    await ui.key("g");
+    expect(list.scrollTop).toBe(0);
+    expect(inView()).toBe(true);
+    expect(modal.scrollTop).toBe(0);
+    modal.replaceWith(root);
   });
 
   it("toggles help with ?", async () => {

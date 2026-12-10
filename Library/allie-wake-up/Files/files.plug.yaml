@@ -27,3 +27,5 @@ functions:
     path: ./src/files.ts:openFile
   claimFocus:
     path: ./src/files.ts:claimFocus
+  saveContexts:
+    path: ./src/files.ts:saveContexts

@@ -10,7 +10,7 @@ files:
 
 # Using it
 
-Run **Files: Browse** from the command palette (it has no key binding; add one in your configuration if you like). It opens in the folder of the page you're on, with the cursor on that page. Press `?` in it for this list:
+Run **Files: Browse** from the command palette (it has no key binding; add one in your configuration if you like). It opens in the context you were last in; the first time, that's context 1, in the folder of the page you're on with the cursor on that page. Press `?` in it for this list:
 
 | Keys                            | Does                                                                         |
 | ------------------------------- | ---------------------------------------------------------------------------- |
@@ -31,12 +31,15 @@ Run **Files: Browse** from the command palette (it has no key binding; add one i
 | `v`                             | Move the selection into this folder                                          |
 | `t` then `n` `s` `t` `e` `r`    | Sort by name, size, time or extension; `r` reverses                          |
 | `R` `Ctrl-l`                    | Refresh                                                                      |
+| `1` `2` `3` `4`                 | Switch context; context 1 follows the open file                              |
 | `q`                             | Close                                                                        |
 | `Esc`                           | Back to the editor: closes the modal, but a docked browser stays open        |
 
 The selection stays as you move between folders, as in nnn: select files in one folder, go to another, and press `p` or `v` to copy or move them there. A copy that would collide with an existing name is named `Name copy`, then `Name copy 2`, and so on.
 
-You can also click a row to put the cursor on it, and double-click to open it.
+**Contexts.** As in nnn, the browser has four contexts, `1` to `4` in its header, each in its own folder with its own cursor, filter and sort. The selection is shared, so you can select in one context and copy or move into another. Context 1, marked `1•`, always follows the file open in the editor: open a page with the page picker or a link and it goes to that page's folder, with the cursor on it. Contexts 2 to 4 stay where you leave them; one used for the first time starts where you are. The browser remembers its contexts, and which one you were in, when it closes, until SilverBullet reloads.
+
+You can also click a row to put the cursor on it, double-click to open it, click a part of the path to go to that folder, and click a context's number to switch to it.
 
 **Where it shows.** It opens as a modal window. Use the placement button in its header, as with SilverBullet's own views, to move it to the left or right sidebar or the bottom panel instead. Docked, it stays open (unless you set **Close the docked browser on open**, below): opening a file and `Esc` hand the keyboard back to the editor, **Files: Browse** gives it the keyboard again, and `q` closes it. In a narrow sidebar the time and size columns make way for the names.
 
@@ -55,11 +58,8 @@ Deleting the page open in the editor first moves the editor to your most recent 
 In Configuration → **Files**, or in [[Library/Config]]:
 
 ```lua
-config.set("files.followEditor", true)
 config.set("files.closeOnOpen", true)
 ```
-
-**Follow the open file** (`followEditor`, off by default): when you open a file some other way, with the page picker or a link, the browser goes to its folder with the cursor on it. Most useful with the browser docked in a sidebar. Off, the browser stays in the folder you left it in.
 
 **Close the docked browser on open** (`closeOnOpen`, off by default): opening a file from a browser docked in a sidebar or the bottom panel closes it, as the modal does. Off, a docked browser stays open.
 
@@ -84,8 +84,20 @@ config.defineCategory {
 config.define("files", {
   type = "object",
   properties = {
-    followEditor = { type = "boolean", default = false, ui = { category = "Files", label = "Follow the open file" } },
     closeOnOpen = { type = "boolean", default = false, ui = { category = "Files", label = "Close the docked browser on open" } },
   },
 })
+```
+
+In a window less than about 950px tall, SilverBullet sizes a view shown as a modal taller than the modal around it, which cuts off the browser's status line. This style shrinks the view to fit; it applies to any such view, as nothing marks which view a modal holds.
+
+```space-style
+.sb-modal-centered:has(> .sb-nav-root-native) {
+  display: flex;
+  flex-direction: column;
+}
+.sb-modal-centered > .sb-nav-root-native {
+  flex-shrink: 1;
+  min-height: 0;
+}
 ```

@@ -6,6 +6,7 @@ import type {
   PanelViewDock,
   PanelViewResult,
 } from "@silverbulletmd/silverbullet/type/manifest";
+import type { Contexts } from "../ui/contexts.ts";
 import { isPagePath, pageName } from "../ui/model.ts";
 
 const VIEW = "files.browser";
@@ -15,10 +16,17 @@ const PLUG_NAME = "files";
 export type FilesData = {
   current: string; // the path open in the editor, where the browser starts
   dock: PanelViewDock;
+  saved: Contexts | null; // the browser as it was left
 };
 
 let browseRequestedAt = 0;
 let builtIn: PanelViewDock | undefined; // where the browser was last built
+let saved: Contexts | null = null;
+
+// The browser's iframe goes when it closes, so it keeps its contexts here.
+export function saveContexts(contexts: Contexts) {
+  saved = contexts;
+}
 
 // Files: Browse. Returns false so SilverBullet doesn't refocus the editor
 // over a docked browser once the command is done.
@@ -94,6 +102,6 @@ export async function filesPanel(
   ]);
   return {
     html: `${preamble}<style>${css}</style><div id="files-root"></div>`,
-    script: panelScript({ current, dock: ctx.dock }, bundle),
+    script: panelScript({ current, dock: ctx.dock, saved }, bundle),
   };
 }
