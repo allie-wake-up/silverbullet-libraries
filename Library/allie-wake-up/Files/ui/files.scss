@@ -112,6 +112,17 @@ body {
   color: var(--files-muted);
   font-variant-numeric: tabular-nums;
 }
+.files-row:hover:not(.files-cursor),
+.files-context:hover:not(.files-active) {
+  background: var(--modal-selected-option-background-color);
+}
+.files-open,
+.files-sort {
+  cursor: pointer;
+  &:hover {
+    text-decoration: underline;
+  }
+}
 .files-folder .files-name {
   font-weight: 600;
   color: var(--files-accent);

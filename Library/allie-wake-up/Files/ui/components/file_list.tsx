@@ -65,12 +65,19 @@ export function FileList({
             aria-selected={isCursor}
             data-path={e.path}
             onClick={() => onPick(e.path)}
-            onDblClick={() => onOpen(e.path)}
           >
             <span class="files-mark">{selected ? "+" : ""}</span>
             <span class="files-name">
-              {e.name}
-              {e.kind === "folder" ? "/" : ""}
+              <span
+                class="files-open"
+                onClick={(ev) => {
+                  ev.stopPropagation();
+                  onOpen(e.path);
+                }}
+              >
+                {e.name}
+                {e.kind === "folder" ? "/" : ""}
+              </span>
               {e.readOnly ? <span class="files-ro"> ro</span> : null}
             </span>
             <span class="files-size">{formatSize(e.size)}</span>

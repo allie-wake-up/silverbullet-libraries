@@ -549,7 +549,14 @@ export function App({
             );
           })}
         </span>
-        <span class="files-sort">
+        <span
+          class="files-sort"
+          title="Reverse the order"
+          onClick={() =>
+            mode.kind === "list" &&
+            setSort((s) => ({ ...s, reverse: !s.reverse }))
+          }
+        >
           {sort.key} {sort.reverse ? "↑" : "↓"}
         </span>
       </div>
@@ -564,7 +571,7 @@ export function App({
           loading={!listing}
           filtered={!!filter}
           now={now}
-          onPick={(path) => setCursor(path)}
+          onPick={setCursor}
           onOpen={(path) => {
             setCursor(path);
             const e = entries.find((x) => x.path === path);

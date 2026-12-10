@@ -39,7 +39,7 @@ The selection stays as you move between folders, as in nnn: select files in one 
 
 **Contexts.** As in nnn, the browser has four contexts, `1` to `4` in its header, each in its own folder with its own cursor, filter and sort. The selection is shared, so you can select in one context and copy or move into another. Context 1, marked `1•`, always follows the file open in the editor: open a page with the page picker or a link and it goes to that page's folder, with the cursor on it. Contexts 2 to 4 stay where you leave them; one used for the first time starts where you are. The browser remembers its contexts, and which one you were in, when it closes, until SilverBullet reloads.
 
-You can also click a row to put the cursor on it, double-click to open it, click a part of the path to go to that folder, and click a context's number to switch to it.
+You can also click a row to put the cursor on it, click a name to open it, click a part of the path to go to that folder, click the sort to reverse it, and click a context's number to switch to it.
 
 **Where it shows.** It opens as a modal window. Use the placement button in its header, as with SilverBullet's own views, to move it to the left or right sidebar or the bottom panel instead. Docked, it stays open (unless you set **Close the docked browser on open**, below): opening a file and `Esc` hand the keyboard back to the editor, **Files: Browse** gives it the keyboard again, and `q` closes it. In a narrow sidebar the time and size columns make way for the names.
 

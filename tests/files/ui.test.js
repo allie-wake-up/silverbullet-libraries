@@ -114,6 +114,25 @@ describe("file browser", () => {
     expect(document.activeElement).toBe(ui.q(".files-root"));
   });
 
+  it("moves the cursor to a row by clicking it, and opens by clicking its name", async () => {
+    const ui = await open(SPACE, "index.md");
+    const row = (name) =>
+      [...root.querySelectorAll(".files-row")].find(
+        (r) => r.querySelector(".files-open").textContent === name,
+      );
+    row("pic.png").click();
+    await tick();
+    expect(ui.cursor()).toBe("pic.png");
+    expect(ui.selected()).toEqual([]);
+    row("pic.png").querySelector(".files-open").click();
+    await tick();
+    expect(ui.host.opened).toEqual(["pic.png"]);
+    expect(ui.selected()).toEqual([]);
+    row("Songs/").querySelector(".files-open").click();
+    await tick();
+    expect(ui.path()).toBe("/Songs");
+  });
+
   it("goes to a folder by clicking its part of the path", async () => {
     const ui = await open(SPACE, "Songs/Live/Three.md");
     expect(ui.path()).toBe("/Songs/Live");
@@ -196,6 +215,10 @@ describe("file browser", () => {
     await ui.keys("t", "r");
     expect(ui.names()).toEqual(["Archive/", "Songs/", "pic.png", "index.md"]);
     expect(label()).toBe("size ↑");
+    ui.q(".files-sort").click();
+    await tick();
+    expect(label()).toBe("size ↓");
+    expect(ui.names()).toEqual(["Songs/", "Archive/", "index.md", "pic.png"]);
   });
 
   it("selects with Space, a, A and u, across folders", async () => {
