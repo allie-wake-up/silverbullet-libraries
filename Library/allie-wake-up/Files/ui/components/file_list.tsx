@@ -10,8 +10,12 @@ type Props = {
   loading: boolean;
   filtered: boolean;
   now?: number;
+  touch: boolean; // a tap opens the row, a long press selects it
   onPick(path: string): void;
   onOpen(path: string): void;
+  onTap(path: string): void;
+  onLongPress(path: string): void;
+  onMark(path: string): void; // a tap left of the name, while selecting
   iconFor(path: string): string | undefined; // SVG markup
 };
 
@@ -23,11 +27,17 @@ export function FileList({
   loading,
   filtered,
   now,
+  touch,
   onPick,
   onOpen,
+  onTap,
+  onLongPress,
+  onMark,
   iconFor,
 }: Props) {
+  const selecting = touch && selection.size > 0;
   const cursorRef = useRef<HTMLDivElement>(null);
+  const press = useLongPress(onLongPress);
   // Not scrollIntoView: that also scrolls SilverBullet's modal around the panel.
   useLayoutEffect(() => {
     const list = listRef.current;
@@ -67,9 +77,28 @@ export function FileList({
             role="option"
             aria-selected={isCursor}
             data-path={e.path}
-            onClick={() => onPick(e.path)}
+            onClick={() => {
+              if (!touch) {
+                onPick(e.path);
+              } else if (!press.fired()) {
+                onTap(e.path);
+              }
+            }}
+            {...(touch ? press.handlers(e.path) : {})}
           >
-            <span class="files-mark">{selected ? "+" : ""}</span>
+            <span
+              class="files-mark"
+              onClick={(ev) => {
+                if (selecting) {
+                  ev.stopPropagation();
+                  if (!press.fired()) {
+                    onMark(e.path);
+                  }
+                }
+              }}
+            >
+              {selecting ? (selected ? "●" : "○") : selected ? "+" : ""}
+            </span>
             <span class="files-name">
               {/* SilverBullet's own icon markup, or the page's decoration;
                   the span holds its place while the icon loads. */}
@@ -81,8 +110,10 @@ export function FileList({
               <span
                 class="files-open"
                 onClick={(ev) => {
-                  ev.stopPropagation();
-                  onOpen(e.path);
+                  if (!touch) {
+                    ev.stopPropagation();
+                    onOpen(e.path);
+                  }
                 }}
               >
                 {e.name}
@@ -97,4 +128,43 @@ export function FileList({
       })}
     </div>
   );
+}
+
+export const LONG_PRESS_MS = 500;
+const SLOP_PX = 10; // further than this, the finger is scrolling
+
+function useLongPress(onLongPress: (path: string) => void) {
+  const timer = useRef<ReturnType<typeof setTimeout>>();
+  const start = useRef({ x: 0, y: 0 });
+  const fired = useRef(false);
+  const cancel = () => clearTimeout(timer.current);
+  return {
+    // True once per press that was long, so its click doesn't also tap.
+    fired() {
+      const was = fired.current;
+      fired.current = false;
+      return was;
+    },
+    handlers: (path: string) => ({
+      onPointerDown(e: PointerEvent) {
+        fired.current = false;
+        start.current = { x: e.clientX, y: e.clientY };
+        cancel();
+        timer.current = setTimeout(() => {
+          fired.current = true;
+          navigator.vibrate?.(10);
+          onLongPress(path);
+        }, LONG_PRESS_MS);
+      },
+      onPointerMove(e: PointerEvent) {
+        const { x, y } = start.current;
+        if (Math.hypot(e.clientX - x, e.clientY - y) > SLOP_PX) {
+          cancel();
+        }
+      },
+      onPointerUp: cancel,
+      onPointerCancel: cancel,
+      onContextMenu: (e: Event) => e.preventDefault(),
+    }),
+  };
 }

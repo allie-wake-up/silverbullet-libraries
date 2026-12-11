@@ -1,6 +1,21 @@
 import { useLayoutEffect, useRef } from "preact/hooks";
+import type { Action } from "../keys.ts";
 import { baseName, extensionOf } from "../model.ts";
 import type { Message, Mode } from "./app.tsx";
+
+export type TouchAction = Extract<
+  Action,
+  "move" | "copy" | "rename" | "delete" | "selectAll" | "clearSelection"
+>;
+
+const TOUCH_ACTIONS: [TouchAction, string][] = [
+  ["move", "Move here"],
+  ["copy", "Copy here"],
+  ["rename", "Rename"],
+  ["delete", "Delete"],
+  ["selectAll", "Select all"],
+  ["clearSelection", "Unselect all"],
+];
 
 type Props = {
   mode: Mode;
@@ -9,17 +24,21 @@ type Props = {
   selected: number;
   filter: string;
   renaming: string;
+  touch: boolean;
   onFilter(text: string): void;
   // True when it handled the key.
   onFilterKey(e: KeyboardEvent): boolean;
   onSubmit(text: string): void;
   onCancel(): void;
+  onActions(open: boolean): void;
+  onAction(action: TouchAction): void;
+  onConfirmDelete(yes: boolean): void;
 };
 
 const SORT_PROMPT = "Sort: [n]ame [s]ize [t]ime [e]xtension [r]everse";
 
 export function StatusBar(props: Props) {
-  const { mode, message, position, selected, filter } = props;
+  const { mode, message, position, selected, filter, touch } = props;
   if (mode.kind === "filter") {
     return (
       <div class="files-status">
@@ -55,23 +74,82 @@ export function StatusBar(props: Props) {
             }
           }}
         />
+        {touch ? (
+          <button class="files-button" onClick={props.onCancel}>
+            Cancel
+          </button>
+        ) : null}
         {message?.error ? (
           <span class="files-message files-error">{message.text}</span>
         ) : null}
       </div>
     );
   }
+  if (mode.kind === "confirmDelete" && touch) {
+    return (
+      <div class="files-status">
+        <span class="files-message files-error">
+          Delete {deleting(mode.paths)}?
+        </span>
+        <span class="files-buttons">
+          <button
+            class="files-button files-danger"
+            onClick={() => props.onConfirmDelete(true)}
+          >
+            Delete
+          </button>
+          <button
+            class="files-button"
+            onClick={() => props.onConfirmDelete(false)}
+          >
+            Cancel
+          </button>
+        </span>
+      </div>
+    );
+  }
+  if (touch && selected && (mode.kind === "list" || mode.kind === "actions")) {
+    const open = mode.kind === "actions";
+    return (
+      <>
+        {open ? (
+          <div class="files-actions" role="menu">
+            {TOUCH_ACTIONS.filter(
+              ([a]) => a !== "rename" || selected === 1,
+            ).map(([action, label]) => (
+              <button
+                key={action}
+                class={`files-action${action === "delete" ? " files-danger" : ""}`}
+                role="menuitem"
+                onClick={() => props.onAction(action)}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+        ) : null}
+        <button
+          class="files-status files-actions-button"
+          aria-expanded={open}
+          onClick={() => props.onActions(!open)}
+        >
+          <span class={`files-message${message?.error ? " files-error" : ""}`}>
+            {message?.text ?? `${selected} selected`}
+          </span>
+          <span class="files-counts">Actions {open ? "▾" : "▴"}</span>
+        </button>
+      </>
+    );
+  }
   let text: string;
   let error = false;
   if (mode.kind === "confirmDelete") {
-    const n = mode.paths.length;
-    const what = n === 1 ? baseName(mode.paths[0]) : `${n} items`;
-    text = `Delete ${what}? (y/N)`;
+    text = `Delete ${deleting(mode.paths)}? (y/N)`;
     error = true;
   } else if (mode.kind === "sort") {
     text = SORT_PROMPT;
   } else {
-    text = message?.text ?? "? for help";
+    text = message?.text ?? (touch ? "Long-press to select" : "? for help");
     error = !!message?.error;
   }
   return (
@@ -87,6 +165,9 @@ export function StatusBar(props: Props) {
     </div>
   );
 }
+
+const deleting = (paths: string[]) =>
+  paths.length === 1 ? baseName(paths[0]) : `${paths.length} items`;
 
 // Controlled by `value` (the filter), or starting from `initial` (a name).
 function TextInput({

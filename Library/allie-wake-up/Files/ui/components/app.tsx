@@ -45,7 +45,7 @@ import {
 } from "../ops.ts";
 import { Help } from "./help.tsx";
 import { FileList } from "./file_list.tsx";
-import { StatusBar } from "./status_bar.tsx";
+import { StatusBar, type TouchAction } from "./status_bar.tsx";
 
 export type AppProps = {
   current: string; // the path open in the editor
@@ -55,6 +55,7 @@ export type AppProps = {
   docked?: boolean; // in a sidebar or the bottom panel, not the modal
   followEvery?: number; // ms between looks at the file open in the editor
   now?: number;
+  touch?: boolean; // defaults to whether the pointer is a finger
 };
 
 export type Mode =
@@ -62,6 +63,7 @@ export type Mode =
   | { kind: "filter" }
   | { kind: "sort" }
   | { kind: "help" }
+  | { kind: "actions" }
   | { kind: "new" }
   | { kind: "rename"; path: string }
   | { kind: "confirmDelete"; paths: string[] };
@@ -69,6 +71,9 @@ export type Mode =
 export type Message = { text: string; error?: boolean };
 
 const LIST: Mode = { kind: "list" };
+
+const coarsePointer = () =>
+  globalThis.matchMedia?.("(pointer: coarse)").matches ?? false;
 
 const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
 
@@ -95,7 +100,9 @@ export function App({
   docked = false,
   followEvery = 500,
   now,
+  touch: touchProp,
 }: AppProps) {
+  const [touch] = useState(() => touchProp ?? coarsePointer());
   const [listing, setListing] = useState<Listing | null>(null);
   const [virtualFolders, setVirtualFolders] = useState<Set<string>>(
     () => new Set(),
@@ -396,6 +403,86 @@ export function App({
     }
   };
 
+  const confirmDelete = (yes: boolean) => {
+    if (mode.kind !== "confirmDelete") {
+      return;
+    }
+    const paths = mode.paths;
+    setMode(LIST);
+    if (!yes) {
+      setMessage({ text: "Not deleted." });
+      return;
+    }
+    run(
+      "Deleted",
+      () => remove(space, paths),
+      (result) =>
+        setSelection((s) => {
+          const next = new Set(s);
+          for (const p of result.done) {
+            for (const sel of s) {
+              if (sel === p || isInside(sel, p)) {
+                next.delete(sel);
+              }
+            }
+          }
+          return next;
+        }),
+    );
+  };
+
+  const openPath = (path: string) => {
+    setCursor(path);
+    const e = entries.find((x) => x.path === path);
+    if (e?.kind === "folder") {
+      go(e.path);
+    } else if (e) {
+      host.open(e.path);
+    }
+  };
+
+  // While selecting, a tap on a file selects it; folders still open, to move into.
+  const tap = (path: string) => {
+    if (busy) {
+      return;
+    }
+    if (mode.kind !== "list") {
+      setMode(LIST);
+      return;
+    }
+    setMessage(null);
+    const e = entries.find((x) => x.path === path);
+    if (selection.size && e && e.kind !== "folder") {
+      setCursor(path);
+      setSelection((s) => toggle(s, path));
+    } else {
+      openPath(path);
+    }
+  };
+
+  const toggleSelected = (path: string) => {
+    if (busy || (mode.kind !== "list" && mode.kind !== "actions")) {
+      return;
+    }
+    setMode(LIST);
+    setMessage(null);
+    setCursor(path);
+    setSelection((s) => toggle(s, path));
+  };
+
+  const touchAction = (action: TouchAction) => {
+    setMode(LIST);
+    setMessage(null);
+    if (action === "rename") {
+      const [only] = selection;
+      if (only) {
+        setMode({ kind: "rename", path: only });
+      }
+      return;
+    }
+    perform(action);
+  };
+
   const onKeyDown = (e: KeyboardEvent) => {
     if (e.target instanceof HTMLInputElement) {
       return; // the status bar's input handles its own keys
@@ -418,27 +505,13 @@ export function App({
     }
     if (mode.kind === "confirmDelete") {
       e.preventDefault();
-      const paths = mode.paths;
-      setMode(LIST);
-      if (e.key === "y" || e.key === "Y") {
-        run(
-          "Deleted",
-          () => remove(space, paths),
-          (result) =>
-            setSelection((s) => {
-              const next = new Set(s);
-              for (const p of result.done) {
-                for (const sel of s) {
-                  if (sel === p || isInside(sel, p)) {
-                    next.delete(sel);
-                  }
-                }
-              }
-              return next;
-            }),
-        );
-      } else {
-        setMessage({ text: "Not deleted." });
+      confirmDelete(e.key === "y" || e.key === "Y");
+      return;
+    }
+    if (mode.kind === "actions") {
+      if (e.key === "Escape") {
+        e.preventDefault();
+        setMode(LIST);
       }
       return;
     }
@@ -547,7 +620,7 @@ export function App({
 
   return (
     <div
-      class={`files-root${docked ? " files-docked" : ""}`}
+      class={`files-root${docked ? " files-docked" : ""}${touch ? " files-touch" : ""}${touch && selection.size ? " files-selecting" : ""}`}
       tabIndex={-1}
       ref={rootRef}
     >
@@ -626,16 +699,12 @@ export function App({
           filtered={!!filter}
           now={now}
           iconFor={iconFor}
+          touch={touch}
           onPick={setCursor}
-          onOpen={(path) => {
-            setCursor(path);
-            const e = entries.find((x) => x.path === path);
-            if (e?.kind === "folder") {
-              go(e.path);
-            } else if (e) {
-              host.open(e.path);
-            }
-          }}
+          onOpen={openPath}
+          onTap={tap}
+          onLongPress={toggleSelected}
+          onMark={toggleSelected}
         />
       )}
       <StatusBar
@@ -645,6 +714,7 @@ export function App({
         selected={selection.size}
         filter={filter}
         renaming={mode.kind === "rename" ? baseName(mode.path) : ""}
+        touch={touch}
         onFilter={setFilter}
         onFilterKey={(e) => {
           if (e.key === "Enter") {
@@ -666,6 +736,15 @@ export function App({
           setMode(LIST);
           setMessage(null);
         }}
+        onActions={(open) => {
+          if (busy) {
+            return;
+          }
+          setMessage(null);
+          setMode(open ? { kind: "actions" } : LIST);
+        }}
+        onAction={touchAction}
+        onConfirmDelete={confirmDelete}
       />
     </div>
   );

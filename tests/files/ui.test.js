@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { h, render } from "preact";
 import { App } from "../../Library/allie-wake-up/Files/ui/components/app.tsx";
+import { LONG_PRESS_MS } from "../../Library/allie-wake-up/Files/ui/components/file_list.tsx";
 import { fakeSpace, text } from "./fake_space.js";
 
 const tick = () => new Promise((r) => setTimeout(r, 0));
@@ -49,6 +50,7 @@ async function open(spaceOpts, current = "", extra = {}) {
       host,
       docked: extra.docked,
       followEvery: 10,
+      touch: extra.touch ?? false,
     }),
     root,
   );
@@ -496,5 +498,165 @@ describe("file browser", () => {
     expect(ui.q(".files-help")).not.toBeNull();
     await ui.key("j");
     expect(ui.q(".files-help")).toBeNull();
+  });
+
+  describe("on a touch screen", () => {
+    const row = (name) =>
+      [...root.querySelectorAll(".files-row")].find(
+        (r) => r.querySelector(".files-open").textContent === name,
+      );
+    const pointer = (el, type, x = 5, y = 5) =>
+      el.dispatchEvent(
+        new PointerEvent(type, { bubbles: true, clientX: x, clientY: y }),
+      );
+    async function longPress(name) {
+      pointer(row(name), "pointerdown");
+      await new Promise((r) => setTimeout(r, LONG_PRESS_MS + 50));
+      pointer(row(name), "pointerup");
+      row(name).click(); // some browsers still click after a long press
+      await tick();
+    }
+    async function tap(name) {
+      pointer(row(name), "pointerdown");
+      pointer(row(name), "pointerup");
+      row(name).click();
+      await tick();
+    }
+    const actionsButton = () => root.querySelector(".files-actions-button");
+    const actionLabels = () =>
+      [...root.querySelectorAll(".files-action")].map((b) => b.textContent);
+    async function act(label) {
+      if (!root.querySelector(".files-action")) {
+        actionsButton().click();
+        await tick();
+      }
+      [...root.querySelectorAll(".files-action")]
+        .find((b) => b.textContent === label)
+        .click();
+      await tick();
+    }
+
+    it("opens a file or folder with a tap anywhere on its row", async () => {
+      const ui = await open(SPACE, "index.md", { touch: true });
+      expect(ui.q(".files-touch")).not.toBeNull();
+      await tap("pic.png");
+      expect(ui.host.opened).toEqual(["pic.png"]);
+      await tap("Songs/");
+      expect(ui.path()).toBe("/Songs");
+    });
+
+    it("selects with a long press, then a tap selects more files", async () => {
+      const ui = await open(SPACE, "index.md", { touch: true });
+      await longPress("pic.png");
+      expect(ui.selected()).toEqual(["pic.png"]);
+      expect(ui.host.opened).toEqual([]);
+      expect(actionsButton().textContent).toContain("1 selected");
+      await tap("index.md");
+      expect(ui.selected()).toEqual(["index.md", "pic.png"]);
+      await tap("pic.png");
+      expect(ui.selected()).toEqual(["index.md"]);
+      expect(ui.host.opened).toEqual([]);
+      await tap("index.md");
+      expect(ui.selected()).toEqual([]);
+      expect(actionsButton()).toBeNull();
+    });
+
+    it("doesn't select when the finger moves, as in a scroll", async () => {
+      const ui = await open(SPACE, "index.md", { touch: true });
+      pointer(row("pic.png"), "pointerdown");
+      pointer(row("pic.png"), "pointermove", 5, 40);
+      await new Promise((r) => setTimeout(r, LONG_PRESS_MS + 50));
+      expect(ui.selected()).toEqual([]);
+    });
+
+    it("while selecting, still opens a folder, to move the selection into", async () => {
+      const ui = await open(SPACE, "index.md", { touch: true });
+      await longPress("pic.png");
+      await tap("Archive/");
+      expect(ui.path()).toBe("/Archive");
+      await act("Move here");
+      await ui.settle();
+      expect(ui.names()).toEqual(["pic.png"]);
+      expect(ui.space.store.has("pic.png")).toBe(false);
+      expect(actionsButton()).toBeNull();
+    });
+
+    it("offers rename for one selected item only", async () => {
+      const ui = await open(SPACE, "index.md", { touch: true });
+      await longPress("pic.png");
+      actionsButton().click();
+      await tick();
+      expect(actionLabels()).toContain("Rename");
+      await act("Rename");
+      await ui.type("photo.png");
+      ui.q(".files-input").dispatchEvent(
+        new KeyboardEvent("keydown", { key: "Enter", bubbles: true }),
+      );
+      await tick();
+      await ui.settle();
+      expect(ui.names()).toContain("photo.png");
+      expect(ui.selected()).toEqual(["photo.png"]);
+      await longPress("index.md");
+      actionsButton().click();
+      await tick();
+      expect(actionLabels()).not.toContain("Rename");
+    });
+
+    it("deletes the selection after a tap on Delete, or keeps it on Cancel", async () => {
+      const ui = await open(SPACE, "index.md", { touch: true });
+      await longPress("pic.png");
+      await act("Delete");
+      expect(ui.status()).toContain("Delete pic.png?");
+      [...root.querySelectorAll(".files-status .files-button")]
+        .find((b) => b.textContent === "Cancel")
+        .click();
+      await tick();
+      expect(ui.space.store.has("pic.png")).toBe(true);
+      await act("Delete");
+      [...root.querySelectorAll(".files-status .files-button")]
+        .find((b) => b.textContent === "Delete")
+        .click();
+      await tick();
+      await ui.settle();
+      expect(ui.space.store.has("pic.png")).toBe(false);
+      expect(ui.selected()).toEqual([]);
+    });
+
+    it("shows the mark column only while selecting", async () => {
+      const ui = await open(SPACE, "index.md", { touch: true });
+      const markShown = () => !!ui.q(".files-selecting");
+      expect(markShown()).toBe(false);
+      await longPress("pic.png");
+      expect(markShown()).toBe(true);
+      expect(row("pic.png").querySelector(".files-mark").textContent).toBe("●");
+      expect(row("index.md").querySelector(".files-mark").textContent).toBe(
+        "○",
+      );
+      await tap("pic.png");
+      expect(ui.selected()).toEqual([]);
+      expect(markShown()).toBe(false);
+    });
+
+    it("while selecting, selects a folder with a tap left of its name", async () => {
+      const ui = await open(SPACE, "index.md", { touch: true });
+      await longPress("pic.png");
+      row("Archive/").querySelector(".files-mark").click();
+      await tick();
+      expect(ui.path()).toBe("/");
+      expect(ui.selected()).toEqual(["Archive/", "pic.png"]);
+      row("Archive/").querySelector(".files-mark").click();
+      await tick();
+      expect(ui.selected()).toEqual(["pic.png"]);
+    });
+
+    it("closes the actions without doing anything on a tap on a row", async () => {
+      const ui = await open(SPACE, "index.md", { touch: true });
+      await longPress("pic.png");
+      actionsButton().click();
+      await tick();
+      await tap("index.md");
+      expect(root.querySelector(".files-actions")).toBeNull();
+      expect(ui.selected()).toEqual(["pic.png"]);
+    });
   });
 });

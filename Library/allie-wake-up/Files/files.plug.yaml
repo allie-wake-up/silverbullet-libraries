@@ -13,7 +13,7 @@ functions:
     view:
       name: files.browser
       title: Files
-      dock: modal
+      dock: lhs
       supportedDocks: [modal, lhs, rhs, bhs]
   showFiles:
     path: ./src/files.ts:showFiles

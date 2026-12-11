@@ -41,7 +41,9 @@ The selection stays as you move between folders, as in nnn: select files in one 
 
 You can also click a row to put the cursor on it, click a name to open it, click a part of the path to go to that folder, click the sort to reverse it, and click a context's number to switch to it.
 
-**Where it shows.** It opens as a modal window. Use the placement button in its header, as with SilverBullet's own views, to move it to the left or right sidebar or the bottom panel instead. Docked, it stays open (unless you set **Close the docked browser on open**, below): opening a file and `Esc` hand the keyboard back to the editor, **Files: Browse** gives it the keyboard again, and `q` closes it. In a narrow sidebar the time and size columns make way for the names.
+**On a phone or tablet** the text is bigger and the rows taller. Tap a row to open it. Long-press a row to select it. While anything is selected, a circle shows left of each name: a tap on a file selects or unselects it, a tap on a folder still goes into it, so you can take the selection where you want it, and a tap on a folder's circle selects the folder instead. The status bar then becomes an **Actions** button: move or copy the selection into the folder you're in, rename it (one item), delete it, select all or unselect all.
+
+**Where it shows.** It opens in the left sidebar. Use the placement button in its header, as with SilverBullet's own views, to move it to the right sidebar, the bottom panel or a modal window instead. Docked, it stays open (unless you set **Close the docked browser on open**, below): opening a file and `Esc` hand the keyboard back to the editor, **Files: Browse** gives it the keyboard again, and `q` closes it. In a narrow sidebar the time and size columns make way for the names.
 
 **Icons.** A page shows its own icon, set with `pageDecoration.icon` as for the rest of SilverBullet; otherwise pages, folders, images and other documents get SilverBullet's default icons for them. The `/` at the start of the path shows the icon of the `index` page, or of `README` in a space without one, or else a house, and goes to the root of the space.
 

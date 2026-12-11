@@ -13,6 +13,7 @@ body {
 .files-root {
   --files-accent: var(--ui-accent-color);
   --files-muted: color-mix(in srgb, var(--modal-color) 55%, transparent);
+  --files-mark-width: 1.5ch;
   display: flex;
   flex-direction: column;
   height: 100%;
@@ -96,7 +97,7 @@ body {
 }
 .files-row {
   display: grid;
-  grid-template-columns: 1.5ch 1fr 7ch 11ch;
+  grid-template-columns: var(--files-mark-width) 1fr 7ch 11ch;
   gap: 12px;
   padding: 1px 12px;
   cursor: default;
@@ -222,7 +223,7 @@ body {
 }
 @container (max-width: 420px) {
   .files-row {
-    grid-template-columns: 1.5ch 1fr 7ch;
+    grid-template-columns: var(--files-mark-width) 1fr 7ch;
   }
   .files-time {
     display: none;
@@ -230,7 +231,7 @@ body {
 }
 @container (max-width: 260px) {
   .files-row {
-    grid-template-columns: 1.5ch 1fr;
+    grid-template-columns: var(--files-mark-width) 1fr;
     gap: 6px;
     padding: 1px 8px;
   }
@@ -238,5 +239,94 @@ body {
   .files-sort,
   .files-context-dir {
     display: none;
+  }
+}
+
+.files-button,
+.files-action,
+.files-actions-button {
+  font: inherit;
+  color: inherit;
+  background: transparent;
+  border: 0;
+  cursor: pointer;
+}
+.files-button {
+  padding: 4px 12px;
+  border: 1px solid var(--modal-border-color);
+  border-radius: 4px;
+}
+.files-buttons {
+  display: flex;
+  gap: 8px;
+}
+.files-danger {
+  color: var(--danger-color);
+}
+.files-actions-button {
+  width: 100%;
+  text-align: left;
+  color: var(--files-accent);
+  font-weight: 600;
+}
+.files-actions {
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 0;
+  border-top: 1px solid var(--modal-border-color);
+}
+.files-action {
+  padding: 12px;
+  text-align: left;
+  & + & {
+    border-top: 1px solid var(--modal-border-color);
+  }
+}
+
+// On a phone: big enough to read and to hit with a finger.
+.files-touch {
+  font-size: 18px;
+  .files-row {
+    padding-top: 12px;
+    padding-bottom: 12px;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-touch-callout: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .files-row:hover:not(.files-cursor) {
+    background: none;
+  }
+  .files-selected:not(.files-cursor),
+  .files-selected:hover:not(.files-cursor) {
+    background: var(--modal-selected-option-background-color);
+  }
+  .files-open:hover {
+    text-decoration: none;
+  }
+  .files-header,
+  .files-status {
+    padding: 10px 12px;
+  }
+  // Nothing to mark until something is selected: the name takes the mark's room.
+  &:not(.files-selecting) {
+    .files-mark {
+      display: none;
+    }
+    .files-name {
+      grid-column: 1 / 3;
+    }
+  }
+  // Selecting, the mark reaches to the row's edges: a tap there selects.
+  &.files-selecting {
+    --files-mark-width: 1.2em;
+    .files-mark {
+      margin: -12px 0 -12px -12px;
+      padding: 12px 0 12px 12px;
+      cursor: pointer;
+    }
+  }
+  .files-context {
+    padding: 8px 12px;
   }
 }
