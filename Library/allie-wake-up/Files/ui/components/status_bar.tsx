@@ -1,14 +1,25 @@
 import { useLayoutEffect, useRef } from "preact/hooks";
-import type { Action } from "../keys.ts";
 import { baseName, extensionOf } from "../model.ts";
 import type { Message, Mode } from "./app.tsx";
 
-export type TouchAction = Extract<
-  Action,
-  "move" | "copy" | "rename" | "delete" | "selectAll" | "clearSelection"
->;
+export type TouchAction =
+  | "move"
+  | "copy"
+  | "rename"
+  | "delete"
+  | "selectAll"
+  | "clearSelection"
+  | "newFile"
+  | "newFolder"
+  | "upload";
 
-const TOUCH_ACTIONS: [TouchAction, string][] = [
+const FOLDER_ACTIONS: [TouchAction, string][] = [
+  ["newFile", "New file"],
+  ["newFolder", "New folder"],
+  ["upload", "Upload file"],
+];
+
+const SELECTION_ACTIONS: [TouchAction, string][] = [
   ["move", "Move here"],
   ["copy", "Copy here"],
   ["rename", "Rename"],
@@ -59,7 +70,13 @@ export function StatusBar(props: Props) {
     return (
       <div class="files-status">
         <span class="files-prompt">
-          {mode.kind === "new" ? "New (name/ for a folder):" : "Rename to:"}
+          {mode.kind === "rename"
+            ? "Rename to:"
+            : mode.as === "folder"
+              ? "New folder:"
+              : mode.as === "file"
+                ? "New file:"
+                : "New (name/ for a folder):"}
         </span>
         <TextInput
           initial={props.renaming}
@@ -108,15 +125,16 @@ export function StatusBar(props: Props) {
       </div>
     );
   }
-  if (touch && selected && (mode.kind === "list" || mode.kind === "actions")) {
+  if (touch && (mode.kind === "list" || mode.kind === "actions")) {
     const open = mode.kind === "actions";
+    const actions = selected
+      ? SELECTION_ACTIONS.filter(([a]) => a !== "rename" || selected === 1)
+      : FOLDER_ACTIONS;
     return (
-      <>
+      <div class="files-actions-bar">
         {open ? (
           <div class="files-actions" role="menu">
-            {TOUCH_ACTIONS.filter(
-              ([a]) => a !== "rename" || selected === 1,
-            ).map(([action, label]) => (
+            {actions.map(([action, label]) => (
               <button
                 key={action}
                 class={`files-action${action === "delete" ? " files-danger" : ""}`}
@@ -134,11 +152,12 @@ export function StatusBar(props: Props) {
           onClick={() => props.onActions(!open)}
         >
           <span class={`files-message${message?.error ? " files-error" : ""}`}>
-            {message?.text ?? `${selected} selected`}
+            {message?.text ??
+              (selected ? `${selected} selected` : "Long-press to select")}
           </span>
           <span class="files-counts">Actions {open ? "▾" : "▴"}</span>
         </button>
-      </>
+      </div>
     );
   }
   let text: string;
@@ -149,7 +168,7 @@ export function StatusBar(props: Props) {
   } else if (mode.kind === "sort") {
     text = SORT_PROMPT;
   } else {
-    text = message?.text ?? (touch ? "Long-press to select" : "? for help");
+    text = message?.text ?? "? for help";
     error = !!message?.error;
   }
   return (

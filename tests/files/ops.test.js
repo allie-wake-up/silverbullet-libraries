@@ -5,6 +5,7 @@ import {
   create,
   move,
   remove,
+  upload,
 } from "../../Library/allie-wake-up/Files/ui/ops.ts";
 import { fakeSpace, text } from "./fake_space.js";
 
@@ -27,6 +28,29 @@ describe("create", () => {
     const r = await create(s, { kind: "folder", path: "B" });
     expect(r.virtualFolder).toBe("B");
     expect(s.calls).toEqual([]);
+  });
+});
+
+describe("upload", () => {
+  const bytes = (t) => new TextEncoder().encode(t);
+  it("writes files into the folder, naming one that would collide a copy", async () => {
+    const s = fakeSpace({ files: { "A/pic.png": "old" } });
+    const r = await upload(s, "A", [
+      { name: "pic.png", content: bytes("new") },
+      { name: "notes.md", content: bytes("hi") },
+    ]);
+    expect(r.done).toEqual(["A/pic copy.png", "A/notes.md"]);
+    expect(text(s.store.get("A/pic.png"))).toBe("old");
+    expect(text(s.store.get("A/pic copy.png"))).toBe("new");
+    expect(text(s.store.get("A/notes.md"))).toBe("hi");
+  });
+  it("names two picked files of the same name apart", async () => {
+    const s = fakeSpace();
+    const r = await upload(s, "", [
+      { name: "a.png", content: bytes("1") },
+      { name: "a.png", content: bytes("2") },
+    ]);
+    expect(r.done).toEqual(["a.png", "a copy.png"]);
   });
 });
 

@@ -14,13 +14,15 @@ body {
   --files-accent: var(--ui-accent-color);
   --files-muted: color-mix(in srgb, var(--modal-color) 55%, transparent);
   --files-mark-width: 1.5ch;
+  --files-background: var(--modal-background-color);
+  --files-border: var(--modal-border-color);
   display: flex;
   flex-direction: column;
   height: 100%;
   font-family: var(--editor-monospace-font, ui-monospace, monospace);
   font-size: 14px;
   color: var(--modal-color);
-  background: var(--modal-background-color);
+  background: var(--files-background);
   // Focused so keys reach it; the cursor row shows where you are.
   &:focus {
     outline: none;
@@ -37,7 +39,7 @@ body {
   flex-shrink: 0;
 }
 .files-header {
-  border-bottom: 1px solid var(--modal-border-color);
+  border-bottom: 1px solid var(--files-border);
 }
 .files-path {
   font-weight: 600;
@@ -51,7 +53,7 @@ body {
   display: flex;
   flex-shrink: 0;
   padding: 0 12px;
-  border-bottom: 1px solid var(--modal-border-color);
+  border-bottom: 1px solid var(--files-border);
 }
 .files-context {
   display: flex;
@@ -62,7 +64,7 @@ body {
   white-space: nowrap;
   color: var(--files-muted);
   & + & {
-    border-left: 1px solid var(--modal-border-color);
+    border-left: 1px solid var(--files-border);
   }
 }
 .files-context-dir {
@@ -76,7 +78,7 @@ body {
 .files-active {
   flex-shrink: 0;
   max-width: 50%;
-  color: var(--modal-background-color);
+  color: var(--files-background);
   background: var(--files-accent);
   opacity: 1;
 }
@@ -86,7 +88,7 @@ body {
   white-space: nowrap;
 }
 .files-status {
-  border-top: 1px solid var(--modal-border-color);
+  border-top: 1px solid var(--files-border);
   min-height: 1.6em;
 }
 
@@ -167,7 +169,7 @@ body {
   .files-time,
   .files-mark,
   .files-ro {
-    color: var(--modal-background-color);
+    color: var(--files-background);
   }
 }
 .files-empty,
@@ -212,9 +214,13 @@ body {
   color: var(--danger-color);
 }
 
-// Docked, it takes the sidebar's or bottom panel's background.
+// Docked, it takes the colors of the sidebar or bottom panel it's in.
 .files-docked {
-  background: transparent;
+  --files-background: var(
+    --panel-background-color,
+    var(--modal-background-color)
+  );
+  --files-border: var(--panel-border-color, var(--modal-border-color));
 }
 
 // Docked in a sidebar the browser can be narrow: the time goes first, then the size.
@@ -253,7 +259,7 @@ body {
 }
 .files-button {
   padding: 4px 12px;
-  border: 1px solid var(--modal-border-color);
+  border: 1px solid var(--files-border);
   border-radius: 4px;
 }
 .files-buttons {
@@ -269,17 +275,37 @@ body {
   color: var(--files-accent);
   font-weight: 600;
 }
+.files-actions-bar {
+  position: relative;
+  flex-shrink: 0;
+}
+// Floats over the list's corner, above the button that opened it.
 .files-actions {
+  position: absolute;
+  right: 8px;
+  bottom: calc(100% + 6px);
+  z-index: 1;
   display: flex;
   flex-direction: column;
-  flex-shrink: 0;
-  border-top: 1px solid var(--modal-border-color);
+  min-width: 12em;
+  max-width: calc(100% - 16px);
+  overflow: hidden;
+  // Mixing in the text color raises it from the list in dark and light themes.
+  background: color-mix(
+    in srgb,
+    var(--files-background) 88%,
+    var(--modal-color)
+  );
+  border: 1px solid var(--files-border);
+  border-radius: 8px;
+  box-shadow: 0 4px 16px rgb(0 0 0 / 35%);
 }
 .files-action {
-  padding: 12px;
+  padding: 12px 16px;
   text-align: left;
+  white-space: nowrap;
   & + & {
-    border-top: 1px solid var(--modal-border-color);
+    border-top: 1px solid var(--files-border);
   }
 }
 

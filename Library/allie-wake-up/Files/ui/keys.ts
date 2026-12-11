@@ -17,6 +17,7 @@ export type Action =
   | "invertSelection"
   | "clearSelection"
   | "new"
+  | "upload"
   | "rename"
   | "delete"
   | "copy"
@@ -58,6 +59,7 @@ const plain: Record<string, Action> = {
   A: "invertSelection",
   u: "clearSelection",
   n: "new",
+  U: "upload",
   r: "rename",
   F2: "rename",
   x: "delete",
@@ -110,6 +112,7 @@ export const HELP: [string, string][] = [
   ["Space", "Select or unselect, then move down"],
   ["a  A  u", "Select all, invert, unselect all"],
   ["n", "New: name/ makes a folder, no extension a page"],
+  ["U", "Upload files here"],
   ["r  F2", "Rename"],
   ["x  Delete", "Delete selection, or the file under the cursor"],
   ["p", "Copy selection here"],

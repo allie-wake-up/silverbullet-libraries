@@ -37,6 +37,7 @@ import {
 import {
   copy,
   create,
+  upload,
   type Listing,
   move,
   type OpResult,
@@ -64,7 +65,7 @@ export type Mode =
   | { kind: "sort" }
   | { kind: "help" }
   | { kind: "actions" }
-  | { kind: "new" }
+  | { kind: "new"; as?: "file" | "folder" } // without `as`, a trailing / makes a folder
   | { kind: "rename"; path: string }
   | { kind: "confirmDelete"; paths: string[] };
 
@@ -113,6 +114,7 @@ export function App({
   const [message, setMessage] = useState<Message | null>(null);
   const [busy, setBusy] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
+  const uploadRef = useRef<HTMLInputElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
 
   const { dir, prevDir, cursor, filter, sort } =
@@ -300,6 +302,34 @@ export function App({
     );
   };
 
+  const uploadPicked = (input: HTMLInputElement) => {
+    const picked = [...(input.files ?? [])];
+    input.value = ""; // so picking the same file again still changes it
+    rootRef.current?.focus({ preventScroll: true });
+    if (!picked.length) {
+      return;
+    }
+    run(
+      "Uploaded",
+      async () =>
+        upload(
+          space,
+          dir,
+          await Promise.all(
+            picked.map(async (f) => ({
+              name: f.name,
+              content: new Uint8Array(await f.arrayBuffer()),
+            })),
+          ),
+        ),
+      (result) => {
+        if (result.done[0]) {
+          setCursor(result.done[0]);
+        }
+      },
+    );
+  };
+
   const toggle = (set: Set<string>, path: string) => {
     const next = new Set(set);
     if (!next.delete(path)) {
@@ -366,6 +396,8 @@ export function App({
         return setSelection(new Set());
       case "new":
         return setMode({ kind: "new" });
+      case "upload":
+        return uploadRef.current?.click();
       case "rename":
         if (entry) {
           setMode({ kind: "rename", path: entry.path });
@@ -478,9 +510,11 @@ export function App({
       if (only) {
         setMode({ kind: "rename", path: only });
       }
-      return;
+    } else if (action === "newFile" || action === "newFolder") {
+      setMode({ kind: "new", as: action === "newFile" ? "file" : "folder" });
+    } else {
+      perform(action);
     }
-    perform(action);
   };
 
   const onKeyDown = (e: KeyboardEvent) => {
@@ -567,7 +601,9 @@ export function App({
 
   const submitName = (typed: string) => {
     if (mode.kind === "new") {
-      const item = newItemFor(dir, typed);
+      const named =
+        mode.as === "folder" && !typed.endsWith("/") ? `${typed}/` : typed;
+      const item = newItemFor(dir, named);
       if (typeof item === "string") {
         return setMessage({ text: item, error: true });
       }
@@ -707,6 +743,14 @@ export function App({
           onMark={toggleSelected}
         />
       )}
+      <input
+        ref={uploadRef}
+        class="files-upload"
+        type="file"
+        multiple
+        hidden
+        onChange={(e) => uploadPicked(e.currentTarget)}
+      />
       <StatusBar
         mode={mode}
         message={message}

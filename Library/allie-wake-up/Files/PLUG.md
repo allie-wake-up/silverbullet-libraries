@@ -25,6 +25,7 @@ Run **Files: Browse** from the command palette (it has no key binding; add one i
 | `Space`                         | Select or unselect, then move down                                           |
 | `a` `A` `u`                     | Select all, invert the selection, unselect all                               |
 | `n`                             | New: `Ideas` makes the page `Ideas.md`, `Ideas/` a folder, `data.csv` a file |
+| `U`                             | Upload files into this folder: a name that's taken gets a copy's name        |
 | `r` `F2`                        | Rename                                                                       |
 | `x` `Delete`                    | Delete the selection, or the file under the cursor (asks y/N)                |
 | `p`                             | Copy the selection into this folder                                          |
@@ -41,7 +42,7 @@ The selection stays as you move between folders, as in nnn: select files in one 
 
 You can also click a row to put the cursor on it, click a name to open it, click a part of the path to go to that folder, click the sort to reverse it, and click a context's number to switch to it.
 
-**On a phone or tablet** the text is bigger and the rows taller. Tap a row to open it. Long-press a row to select it. While anything is selected, a circle shows left of each name: a tap on a file selects or unselects it, a tap on a folder still goes into it, so you can take the selection where you want it, and a tap on a folder's circle selects the folder instead. The status bar then becomes an **Actions** button: move or copy the selection into the folder you're in, rename it (one item), delete it, select all or unselect all.
+**On a phone or tablet** the text is bigger and the rows taller. Tap a row to open it. Long-press a row to select it. While anything is selected, a circle shows left of each name: a tap on a file selects or unselects it, a tap on a folder still goes into it, so you can take the selection where you want it, and a tap on a folder's circle selects the folder instead. The status bar is an **Actions** button. With nothing selected, it makes a new file or folder here, or uploads a file into the folder you're in (from your files or the camera). With a selection, it moves or copies the selection into the folder you're in, renames it (one item), deletes it, selects all or unselects all.
 
 **Where it shows.** It opens in the left sidebar. Use the placement button in its header, as with SilverBullet's own views, to move it to the right sidebar, the bottom panel or a modal window instead. Docked, it stays open (unless you set **Close the docked browser on open**, below): opening a file and `Esc` hand the keyboard back to the editor, **Files: Browse** gives it the keyboard again, and `q` closes it. In a narrow sidebar the time and size columns make way for the names.
 

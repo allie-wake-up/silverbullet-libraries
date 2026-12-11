@@ -102,6 +102,18 @@ async function open(spaceOpts, current = "", extra = {}) {
   return ui;
 }
 
+async function pickFiles(ui, files) {
+  const input = ui.q(".files-upload");
+  const picked = new DataTransfer();
+  for (const [name, content] of Object.entries(files)) {
+    picked.items.add(new File([content], name));
+  }
+  input.files = picked.files;
+  input.dispatchEvent(new Event("change", { bubbles: true }));
+  await tick();
+  await ui.settle();
+}
+
 const SPACE = {
   files: {
     "index.md": "home",
@@ -492,6 +504,24 @@ describe("file browser", () => {
     modal.replaceWith(root);
   });
 
+  it("opens the file picker with U and uploads what's picked into this folder", async () => {
+    const ui = await open(SPACE, "Songs/One.md");
+    let pickerOpened = false;
+    ui.q(".files-upload").addEventListener("click", (e) => {
+      pickerOpened = true;
+      e.preventDefault();
+    });
+    await ui.key("U");
+    expect(pickerOpened).toBe(true);
+    await pickFiles(ui, { "One.md": "new one", "song.mp3": "mp3" });
+    expect(text(ui.space.store.get("Songs/One.md"))).toBe("one");
+    expect(text(ui.space.store.get("Songs/One copy.md"))).toBe("new one");
+    expect(text(ui.space.store.get("Songs/song.mp3"))).toBe("mp3");
+    expect(ui.status()).toContain("Uploaded 2 items.");
+    expect(ui.cursor()).toBe("One copy.md");
+    expect(document.activeElement).toBe(ui.q(".files-root"));
+  });
+
   it("toggles help with ?", async () => {
     const ui = await open(SPACE);
     await ui.key("?");
@@ -558,7 +588,7 @@ describe("file browser", () => {
       expect(ui.host.opened).toEqual([]);
       await tap("index.md");
       expect(ui.selected()).toEqual([]);
-      expect(actionsButton()).toBeNull();
+      expect(actionsButton().textContent).toContain("Long-press to select");
     });
 
     it("doesn't select when the finger moves, as in a scroll", async () => {
@@ -578,7 +608,7 @@ describe("file browser", () => {
       await ui.settle();
       expect(ui.names()).toEqual(["pic.png"]);
       expect(ui.space.store.has("pic.png")).toBe(false);
-      expect(actionsButton()).toBeNull();
+      expect(ui.selected()).toEqual([]);
     });
 
     it("offers rename for one selected item only", async () => {
@@ -647,6 +677,37 @@ describe("file browser", () => {
       row("Archive/").querySelector(".files-mark").click();
       await tick();
       expect(ui.selected()).toEqual(["pic.png"]);
+    });
+
+    it("offers new file, new folder and upload when nothing is selected", async () => {
+      const ui = await open(SPACE, "index.md", { touch: true });
+      actionsButton().click();
+      await tick();
+      expect(actionLabels()).toEqual(["New file", "New folder", "Upload file"]);
+      await act("New file");
+      expect(ui.status()).toContain("New file:");
+      await ui.type("Ideas");
+      await ui.key("Enter");
+      await ui.settle();
+      expect(ui.space.store.has("Ideas.md")).toBe(true);
+      await act("New folder");
+      expect(ui.status()).toContain("New folder:");
+      await ui.type("Drafts");
+      await ui.key("Enter");
+      await ui.settle();
+      expect(ui.names()).toContain("Drafts/");
+      expect(ui.space.store.has("Drafts")).toBe(false);
+    });
+
+    it("opens the file picker from Upload file", async () => {
+      const ui = await open(SPACE, "index.md", { touch: true });
+      let pickerOpened = false;
+      ui.q(".files-upload").addEventListener("click", (e) => {
+        pickerOpened = true;
+        e.preventDefault();
+      });
+      await act("Upload file");
+      expect(pickerOpened).toBe(true);
     });
 
     it("closes the actions without doing anything on a tap on a row", async () => {

@@ -120,6 +120,27 @@ export async function create(
   }
 }
 
+// An upload never overwrites: a taken name gets a copy's name.
+export async function upload(
+  space: SpaceApi,
+  dir: string,
+  files: { name: string; content: Uint8Array }[],
+): Promise<OpResult> {
+  const snap = new Snapshot(await space.list());
+  const result: OpResult = { done: [], failed: [] };
+  for (const file of files) {
+    const path = copyName(joinPath(dir, file.name), snap.exists);
+    try {
+      await space.writeFile(path, file.content);
+      snap.addFile(path);
+      result.done.push(path);
+    } catch (e) {
+      result.failed.push({ path, error: message(e) });
+    }
+  }
+  return result;
+}
+
 export async function remove(
   space: SpaceApi,
   paths: string[],
