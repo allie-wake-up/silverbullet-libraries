@@ -1,0 +1,33 @@
+---
+name: Repositories/allie-wake-up-dev
+tags: meta/repository
+---
+Libraries by allie-wake-up: a print dialog, a file browser, a coding font and the Everforest themes.
+
+```#meta/library/remote
+name: Print
+author: allie-wake-up
+description: A print dialog with a live, paginated preview. Adjust font size, line height, paragraph spacing, margins, columns, font and paper, then print exactly what you see.
+uri: github:allie-wake-up/silverbullet-libraries@dev/Library/allie-wake-up/Print/PLUG.md
+```
+
+```#meta/library/remote
+name: Files
+author: allie-wake-up
+description: A keyboard-driven file browser in the style of nnn. Move through folders, open, create, rename, delete, select, copy and move pages, documents and folders.
+uri: github:allie-wake-up/silverbullet-libraries@dev/Library/allie-wake-up/Files/PLUG.md
+```
+
+```#meta/library/remote
+name: CommitMono
+author: allie-wake-up
+description: CommitMono, a neutral monospace font, to pick as your code font.
+uri: github:allie-wake-up/silverbullet-libraries@dev/Library/allie-wake-up/Fonts/CommitMono.md
+```
+
+```#meta/library/remote
+name: Everforest
+author: allie-wake-up
+description: "Everforest, a green-based warm and soft color scheme, as six themes: dark and light at hard, medium and soft contrast."
+uri: github:allie-wake-up/silverbullet-libraries@dev/Library/allie-wake-up/Themes/Everforest.md
+```
