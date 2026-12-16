@@ -5,6 +5,7 @@ import {
   system,
 } from "@silverbulletmd/silverbullet/syscalls";
 import type { PanelViewDock } from "@silverbulletmd/silverbullet/type/manifest";
+import type { Changes } from "../src/files.ts";
 import type { Contexts } from "./contexts.ts";
 
 export type Host = {
@@ -16,6 +17,8 @@ export type Host = {
   save(contexts: Contexts): Promise<void>; // for the next time it opens
   pageIcons(): Promise<Record<string, string>>; // by page path
   iconSvgs(names: string[]): Promise<Record<string, string>>; // unknown left out
+  changes(): Promise<Changes>;
+  nextChange(seen: Changes): Promise<Changes>; // changes(), once it isn't seen
 };
 
 const PAGE_ICONS = `query[[from p = index.pages()
@@ -36,4 +39,6 @@ export const workerHost = (dock: PanelViewDock): Host => ({
     return Object.fromEntries(rows.map((r) => [`${r.name}.md`, r.icon]));
   },
   iconSvgs: (names) => icon.resolve(names),
+  changes: () => system.invokeFunction("files.changes"),
+  nextChange: (seen) => system.invokeFunction("files.nextChange", seen),
 });

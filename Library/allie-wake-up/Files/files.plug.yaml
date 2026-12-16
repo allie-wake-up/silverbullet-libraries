@@ -29,3 +29,21 @@ functions:
     path: ./src/files.ts:claimFocus
   saveContexts:
     path: ./src/files.ts:saveContexts
+  noteChange:
+    path: ./src/files.ts:noteChange
+    events:
+      - file:changedBatch
+      - file:deleted
+      - folder:changed
+      # Page icons come from the index, so are current only once it is.
+      - mq:emptyQueue:indexQueue
+      - index:ready
+  noteOpened:
+    path: ./src/files.ts:noteOpened
+    events:
+      - editor:pageLoaded
+      - editor:documentLoaded
+  changes:
+    path: ./src/files.ts:changes
+  nextChange:
+    path: ./src/files.ts:nextChange

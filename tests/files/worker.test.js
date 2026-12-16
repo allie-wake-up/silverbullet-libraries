@@ -1,9 +1,13 @@
 import { describe, expect, it } from "vitest";
 import {
+  changes,
   claimFocus,
   closeFiles,
   filesPanel,
   leaveFiles,
+  nextChange,
+  noteChange,
+  noteOpened,
   openFile,
   panelScript,
   saveContexts,
@@ -84,6 +88,34 @@ describe("worker side", () => {
     expect(panel.script).toContain(
       `var __FILES = ${JSON.stringify({ current: "A.md", dock: "modal", saved })};`,
     );
+  });
+
+  it("counts file changes and opened files apart", () => {
+    const before = changes();
+    noteChange();
+    noteChange();
+    noteOpened();
+    expect(changes()).toEqual({
+      files: before.files + 2,
+      opened: before.opened + 1,
+    });
+  });
+
+  it.each([
+    ["a file change", noteChange],
+    ["an opened file", noteOpened],
+  ])("answers a wait for the next change on %s", async (_, note) => {
+    const seen = changes();
+    const waited = nextChange(seen);
+    note();
+    expect(await waited).toEqual(changes());
+    expect(await waited).not.toEqual(seen);
+    expect(await nextChange(seen)).toEqual(changes());
+  });
+
+  it("gives up waiting for a change after the timeout", async () => {
+    const seen = changes();
+    expect(await nextChange(seen, 5)).toEqual(seen);
   });
 
   it("closes the browser wherever it is", async () => {

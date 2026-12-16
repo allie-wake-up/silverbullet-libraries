@@ -5,6 +5,7 @@ import {
   useRef,
   useState,
 } from "preact/hooks";
+import type { Changes } from "../../src/files.ts";
 import type { Host } from "../host.ts";
 import {
   type Context,
@@ -54,7 +55,7 @@ export type AppProps = {
   space: SpaceApi;
   host: Host;
   docked?: boolean; // in a sidebar or the bottom panel, not the modal
-  followEvery?: number; // ms between looks at the file open in the editor
+  retryAfter?: number; // ms before asking again when the worker is away
   now?: number;
   touch?: boolean; // defaults to whether the pointer is a finger
 };
@@ -99,7 +100,7 @@ export function App({
   space,
   host,
   docked = false,
-  followEvery = 500,
+  retryAfter = 500,
   now,
   touch: touchProp,
 }: AppProps) {
@@ -147,14 +148,25 @@ export function App({
   const index = found >= 0 ? found : 0;
   const entry: Entry | undefined = entries[index];
 
+  const listedAtChange = useRef<number | null>(null);
+  const lastRefresh = useRef(0);
   const refresh = async () => {
+    const started = ++lastRefresh.current;
+    // Counted before listing: a change made during the listing shows next time.
+    listedAtChange.current = await host.changes().then(
+      (c) => c.files,
+      () => null,
+    );
     const [next, icons] = await Promise.all([
       space.list(),
       // Without the index, rows show the default icons.
       host.pageIcons().catch(() => ({})),
     ]);
-    setPageIcons(icons);
-    setListing(next);
+    // A slow listing mustn't replace a later one.
+    if (started === lastRefresh.current) {
+      setPageIcons(icons);
+      setListing(next);
+    }
     return next;
   };
 
@@ -569,35 +581,78 @@ export function App({
     return () => win.removeEventListener("keydown", listener);
   }, []);
 
+  const [visible, setVisible] = useState(() => !document.hidden);
+  useEffect(() => {
+    const onChange = () => setVisible(!document.hidden);
+    document.addEventListener("visibilitychange", onChange);
+    return () => document.removeEventListener("visibilitychange", onChange);
+  }, []);
+
+  const [changes, setChanges] = useState<Changes | null>(null);
+  useEffect(() => {
+    let stopped = false;
+    (async () => {
+      let seen: Changes | null = null;
+      while (!stopped) {
+        try {
+          const next: Changes = seen
+            ? await host.nextChange(seen)
+            : await host.changes();
+          if (stopped) return;
+          seen = next;
+          setChanges(next);
+        } catch {
+          // Reloading plugs stops the worker mid-wait, and its counts start over.
+          seen = null;
+          listedAtChange.current = null;
+          await new Promise((r) => setTimeout(r, retryAfter));
+        }
+      }
+    })();
+    return () => {
+      stopped = true;
+    };
+  }, []);
+
   // A file opened elsewhere (the page picker, a link) brings the following
   // context to its folder, the cursor on it; not under an open prompt.
   const canFollow =
-    contexts.active !== FOLLOWING || (mode.kind === "list" && !busy);
-  const canFollowRef = useRef(canFollow);
-  canFollowRef.current = canFollow;
+    visible &&
+    (contexts.active !== FOLLOWING || (mode.kind === "list" && !busy));
+  const followed = useRef(current);
   useEffect(() => {
-    let seen = current;
-    let looking = false;
-    const look = async () => {
-      if (looking || !canFollowRef.current || document.hidden) {
-        return;
-      }
-      looking = true;
-      try {
-        const path = await host.editorPath();
-        if (path && path !== seen && canFollowRef.current) {
-          seen = path;
+    if (!canFollow) {
+      return;
+    }
+    let canceled = false;
+    host
+      .editorPath()
+      .then((path) => {
+        if (!canceled && path && path !== followed.current) {
+          followed.current = path;
           setContexts((cs) => update(cs, FOLLOWING, (c) => showFile(c, path)));
         }
-      } catch {
-        // The editor between pages: look again next time.
-      } finally {
-        looking = false;
-      }
+      })
+      .catch(() => {});
+    return () => {
+      canceled = true;
     };
-    const timer = setInterval(look, followEvery);
-    return () => clearInterval(timer);
-  }, []);
+  }, [changes, canFollow]);
+
+  // Changes made elsewhere (the editor, sync, another window) show up here;
+  // not mid-operation, which refreshes when it's done.
+  useEffect(() => {
+    if (
+      visible &&
+      !busy &&
+      changes &&
+      changes.files !== listedAtChange.current
+    ) {
+      refresh().catch(() => {
+        listedAtChange.current = null;
+      });
+    }
+  }, [changes, visible, busy]);
 
   const submitName = (typed: string) => {
     if (mode.kind === "new") {

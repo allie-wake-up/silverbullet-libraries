@@ -23,6 +23,55 @@ let browseRequestedAt = 0;
 let builtIn: PanelViewDock | undefined; // where the browser was last built
 let saved: Contexts | null = null;
 
+// How often each has happened since the worker started.
+export type Changes = {
+  files: number; // the space's files, folders or index changed
+  opened: number; // the editor opened another file
+};
+
+// The panel can't hear events, so it waits on these counts and catches up when they move.
+let counts: Changes = { files: 0, opened: 0 };
+let waiting: ((counts: Changes) => void)[] = [];
+
+function count(what: keyof Changes) {
+  counts = { ...counts, [what]: counts[what] + 1 };
+  const woken = waiting;
+  waiting = [];
+  for (const wake of woken) {
+    wake(counts);
+  }
+}
+
+export function noteChange() {
+  count("files");
+}
+
+export function noteOpened() {
+  count("opened");
+}
+
+export function changes(): Changes {
+  return counts;
+}
+
+// Answers once the counts differ from seen; the timeout frees calls a closed panel left behind.
+export function nextChange(seen: Changes, timeout = 120_000): Promise<Changes> {
+  if (counts.files !== seen.files || counts.opened !== seen.opened) {
+    return Promise.resolve(counts);
+  }
+  return new Promise((resolve) => {
+    const wake = (now: Changes) => {
+      clearTimeout(timer);
+      resolve(now);
+    };
+    const timer = setTimeout(() => {
+      waiting = waiting.filter((w) => w !== wake);
+      resolve(counts);
+    }, timeout);
+    waiting.push(wake);
+  });
+}
+
 // The browser's iframe goes when it closes, so it keeps its contexts here.
 export function saveContexts(contexts: Contexts) {
   saved = contexts;

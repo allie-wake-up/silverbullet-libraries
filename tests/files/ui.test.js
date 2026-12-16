@@ -19,7 +19,16 @@ let root;
 afterEach(() => {
   render(null, root);
   root.remove();
+  delete document.hidden;
 });
+
+function setHidden(hidden) {
+  Object.defineProperty(document, "hidden", {
+    configurable: true,
+    value: hidden,
+  });
+  document.dispatchEvent(new Event("visibilitychange"));
+}
 
 async function open(spaceOpts, current = "", extra = {}) {
   const space = fakeSpace(spaceOpts);
@@ -28,7 +37,15 @@ async function open(spaceOpts, current = "", extra = {}) {
   host.close = async () => host.closed++;
   host.leave = async () => host.left++;
   host.editorFile = current;
-  host.editorPath = async () => host.editorFile;
+  host.pathLooks = 0;
+  host.editorPath = async () => {
+    host.pathLooks++;
+    return host.editorFile;
+  };
+  host.openInEditor = (path) => {
+    host.editorFile = path;
+    host.counts.opened++;
+  };
   host.saved = null;
   host.save = async (contexts) => (host.saved = contexts);
   host.pageIcons = async () => extra.pageIcons ?? {};
@@ -39,6 +56,22 @@ async function open(spaceOpts, current = "", extra = {}) {
         .map((n) => [n, `<svg data-icon="${n}" width="10" height="10"></svg>`]),
     );
   host.claimFocus = async () => !!extra.claim;
+  host.counts = { files: 0, opened: 0 };
+  host.changes = async () => ({ ...host.counts });
+  host.waitsToFail = 0;
+  host.nextChange = async (seen) => {
+    while (
+      host.counts.files === seen.files &&
+      host.counts.opened === seen.opened
+    ) {
+      if (host.waitsToFail > 0) {
+        host.waitsToFail--;
+        throw new Error("Plug sandbox stopped");
+      }
+      await new Promise((r) => setTimeout(r, 5));
+    }
+    return { ...host.counts };
+  };
   root = document.createElement("div");
   root.style.height = "400px";
   document.body.append(root);
@@ -49,7 +82,7 @@ async function open(spaceOpts, current = "", extra = {}) {
       space,
       host,
       docked: extra.docked,
-      followEvery: 10,
+      retryAfter: 10,
       touch: extra.touch ?? false,
     }),
     root,
@@ -397,13 +430,13 @@ describe("file browser", () => {
 
   it("follows a file opened elsewhere to its folder in context 1", async () => {
     const ui = await open(SPACE, "index.md", { docked: true });
-    ui.host.editorFile = "Songs/Live/Three.md";
+    ui.host.openInEditor("Songs/Live/Three.md");
     await until(() => ui.path() === "/Songs/Live", "following");
     expect(ui.cursor()).toBe("Three.md");
     await ui.keys("h");
     await new Promise((r) => setTimeout(r, 50));
     expect(ui.path()).toBe("/Songs");
-    ui.host.editorFile = "pic.png";
+    ui.host.openInEditor("pic.png");
     await until(() => ui.path() === "/", "following back");
     expect(ui.cursor()).toBe("pic.png");
   });
@@ -411,7 +444,7 @@ describe("file browser", () => {
   it("follows in context 1 only, even while in another", async () => {
     const ui = await open(SPACE, "index.md");
     await ui.key("2");
-    ui.host.editorFile = "Songs/One.md";
+    ui.host.openInEditor("Songs/One.md");
     await new Promise((r) => setTimeout(r, 50));
     expect(ui.path()).toBe("/");
     await ui.key("1");
@@ -454,6 +487,7 @@ describe("file browser", () => {
     const first = await open(SPACE, "index.md");
     await first.keys("2", "g", "j", "l");
     expect(first.path()).toBe("/Songs");
+    await until(() => first.host.saved?.list[1]?.dir === "Songs", "saving");
     const saved = first.host.saved;
     render(null, root);
     root.remove();
@@ -467,7 +501,7 @@ describe("file browser", () => {
   it("doesn't follow while a prompt is open, but catches up after", async () => {
     const ui = await open(SPACE, "index.md", { docked: true });
     await ui.key("n");
-    ui.host.editorFile = "Songs/One.md";
+    ui.host.openInEditor("Songs/One.md");
     await new Promise((r) => setTimeout(r, 50));
     expect(ui.path()).toBe("/");
     expect(ui.q(".files-input")).not.toBeNull();
@@ -520,6 +554,73 @@ describe("file browser", () => {
     expect(ui.status()).toContain("Uploaded 2 items.");
     expect(ui.cursor()).toBe("One copy.md");
     expect(document.activeElement).toBe(ui.q(".files-root"));
+  });
+
+  it("shows changes made elsewhere in the space", async () => {
+    const ui = await open(SPACE, "index.md");
+    await ui.space.writeFile("Notes.md", new TextEncoder().encode("hi"));
+    await ui.space.deleteFile("pic.png");
+    expect(ui.names()).not.toContain("Notes.md");
+    ui.host.counts.files++;
+    await until(() => ui.names().includes("Notes.md"), "the refresh");
+    expect(ui.names()).not.toContain("pic.png");
+  });
+
+  it("asks nothing of the editor or the space while nothing changes", async () => {
+    const ui = await open(SPACE, "index.md");
+    await new Promise((r) => setTimeout(r, 50));
+    const looks = ui.host.pathLooks;
+    let listings = 0;
+    const list = ui.space.list;
+    ui.space.list = () => (listings++, list());
+    await new Promise((r) => setTimeout(r, 700));
+    expect(ui.host.pathLooks).toBe(looks);
+    expect(listings).toBe(0);
+  });
+
+  it("follows a newly opened file without listing the space again", async () => {
+    const ui = await open(SPACE, "index.md");
+    let listings = 0;
+    const list = ui.space.list;
+    ui.space.list = () => (listings++, list());
+    ui.host.openInEditor("Songs/One.md");
+    await until(() => ui.path() === "/Songs", "following");
+    expect(listings).toBe(0);
+  });
+
+  it("catches up once when shown again, not while hidden", async () => {
+    const ui = await open(SPACE, "index.md");
+    setHidden(true);
+    let listings = 0;
+    const list = ui.space.list;
+    ui.space.list = () => (listings++, list());
+    await ui.space.writeFile("Songs/New.md", new TextEncoder().encode("hi"));
+    ui.host.counts.files++;
+    ui.host.openInEditor("Songs/One.md");
+    await new Promise((r) => setTimeout(r, 50));
+    expect(listings).toBe(0);
+    expect(ui.path()).toBe("/");
+    setHidden(false);
+    await until(() => ui.names().includes("New.md"), "catching up");
+    expect(ui.path()).toBe("/Songs");
+    expect(listings).toBe(1);
+  });
+
+  it("shows changes the worker forgot by restarting", async () => {
+    const ui = await open(SPACE, "index.md");
+    await new Promise((r) => setTimeout(r, 30));
+    await ui.space.writeFile("Notes.md", new TextEncoder().encode("hi"));
+    ui.host.waitsToFail = 1;
+    await until(() => ui.names().includes("Notes.md"), "the refresh");
+  });
+
+  it("keeps watching for changes after the worker restarts", async () => {
+    const ui = await open(SPACE, "index.md");
+    ui.host.waitsToFail = 2;
+    await until(() => ui.host.waitsToFail === 0, "the failed waits");
+    await ui.space.writeFile("Notes.md", new TextEncoder().encode("hi"));
+    ui.host.counts.files++;
+    await until(() => ui.names().includes("Notes.md"), "the refresh");
   });
 
   it("toggles help with ?", async () => {
