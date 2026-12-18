@@ -25,9 +25,12 @@ function fakeSpace({ pages = {}, open, text = "", answers = {} }) {
     notes: [],
     store: {},
     renames: [],
+    config: {},
+    failures: {},
+    reads: [],
   };
   const handlers = {
-    "config.get": (_, fallback) => fallback,
+    "config.get": (key, fallback) => fake.config[key] ?? fallback,
     "editor.getCurrentPage": () => fake.open,
     "editor.getText": () => fake.text || fake.open,
     "space.readPage": (page) => page,
@@ -72,6 +75,10 @@ function fakeSpace({ pages = {}, open, text = "", answers = {} }) {
     },
   };
   globalThis.syscall = async (name, ...args) => {
+    fake.reads.push(name);
+    if (fake.failures[name]) {
+      throw new Error(fake.failures[name]);
+    }
     if (!handlers[name]) {
       throw new Error(`Unexpected syscall ${name}`);
     }
@@ -162,6 +169,80 @@ describe("completing", () => {
     expect(space.pages["Todos/A"]).toEqual(before);
   });
 
+  it("falls back to the device time zone, saying so once", async () => {
+    space = fakeSpace({ pages: { "Todos/A": todo() } });
+    space.config["todos.timeZone"] = "Nowhere/Land";
+    await toggleCompleted("Todos/A");
+    expect(space.pages["Todos/A"].completed).toBe(true);
+    expect(space.notes).toHaveLength(1);
+    expect(space.notes[0]).toEqual([
+      "error",
+      expect.stringMatching(/todos\.timeZone/),
+    ]);
+  });
+
+  it("reads no setting and shows nothing on an ordinary save", async () => {
+    space = fakeSpace({ pages: { "Todos/A": todo() } });
+    await settleSaved("Todos/A");
+    expect(space.reads).not.toContain("config.get");
+    expect(space.notes).toEqual([]);
+  });
+
+  it("logs a page it can't read without showing anything", async () => {
+    space = fakeSpace({ pages: { "Todos/A": todo() } });
+    space.failures["index.extractFrontmatter"] = "unreadable";
+    const logged = vi.spyOn(console, "error").mockImplementation(() => {});
+    await expect(settleSaved("Todos/A")).resolves.toBeUndefined();
+    expect(logged).toHaveBeenCalled();
+    expect(space.notes).toEqual([]);
+    logged.mockRestore();
+  });
+
+  it("flashes a todo it can't write when settling", async () => {
+    space = fakeSpace({
+      pages: { "Todos/A": todo({ completed: true }) },
+    });
+    space.failures["object.update"] = "read-only";
+    await expect(settleSaved("Todos/A")).resolves.toBeUndefined();
+    expect(space.notes).toEqual([["error", "read-only"]]);
+  });
+
+  it("announces the next date when a hand edit rolls a todo forward", async () => {
+    space = fakeSpace({
+      pages: {
+        "Todos/A": todo({
+          completed: true,
+          due: "2027-01-01",
+          repeat: "every week",
+        }),
+      },
+    });
+    await settleSaved("Todos/A");
+    expect(space.notes).toEqual([["info", "Done. Next due 2027-01-15"]]);
+  });
+
+  it.each([
+    ["toggleCompleted", toggleCompleted, false],
+    ["settleSaved", settleSaved, true],
+  ])("%s says a completion can't be undone", async (_, run, completed) => {
+    space = fakeSpace({ pages: { "Todos/A": todo({ completed }) } });
+    space.failures["datastore.set"] = "disk full";
+    await run("Todos/A");
+    expect(space.pages["Todos/A"].completedAt).toBe("2027-01-10T18:30");
+    expect(space.notes).toHaveLength(1);
+    expect(space.notes[0][1]).toMatch(/can't be undone/);
+    expect(space.notes[0][1]).toMatch(/disk full/);
+  });
+
+  it("never rejects from the commands", async () => {
+    space = fakeSpace({ pages: { "Todos/A": todo() }, open: "Todos/A" });
+    space.failures["editor.getCurrentPage"] = "gone";
+    await expect(completeCurrent()).resolves.toBeUndefined();
+    space.failures["datastore.get"] = "gone";
+    await expect(undoCompletion()).resolves.toBeUndefined();
+    expect(space.notes.map(([type]) => type)).toEqual(["error", "error"]);
+  });
+
   it("ignores saved pages with nothing to settle", async () => {
     const broken = todo({ completed: true, repeat: "weekly" });
     space = fakeSpace({
@@ -199,6 +280,15 @@ describe("creating", () => {
       /^ {2}\* \[\[Todos\/Buy milk\|\$\{todos\.label\("[0-9a-f]{8}"\)\}\]\]\nMore$/,
     );
     expect(space.pages["Todos/Buy milk"].title).toBe("Buy milk");
+  });
+
+  it("names the created page when linking it fails", async () => {
+    space = fakeSpace({ open: "Note", text: "* [ ] Buy milk" });
+    space.failures["editor.replaceRange"] = "editor closed";
+    await fromTask();
+    expect(space.notes).toHaveLength(1);
+    expect(space.notes[0][1]).toMatch(/Todos\/Buy milk/);
+    expect(space.notes[0][1]).toMatch(/by hand/);
   });
 
   it.each(["* [x] Done", "Just text"])("refuses %j", async (text) => {
@@ -260,6 +350,32 @@ describe("archiving", () => {
     expect(space.renames).toEqual([
       ["Todos/Water the plants", "Todos/Completed/Water the plants (5f0c)"],
     ]);
+  });
+
+  it("moves the rest and names each todo it couldn't", async () => {
+    const pages = {
+      "Todos/A": todo({ ...old, title: "A", uid: "AAAA" }),
+      "Todos/B": todo({ ...old, title: "B", uid: "BBBB" }),
+      "Todos/C": todo({ ...old, title: "C", uid: "CCCC" }),
+    };
+    space = fakeSpace({ pages, answers: { confirm: true } });
+    const invoke = globalThis.syscall;
+    globalThis.syscall = async (name, ...args) => {
+      if (name === "system.invokeFunction" && args[1].oldPage === "Todos/A") {
+        throw new Error("locked");
+      }
+      if (name === "system.invokeFunction" && args[1].oldPage === "Todos/B") {
+        return false;
+      }
+      return invoke(name, ...args);
+    };
+    await expect(archiveCompleted(listed(pages))).resolves.toBeUndefined();
+    expect(space.renames).toEqual([["Todos/C", "Todos/Completed/C"]]);
+    const [type, message] = space.notes.at(-1);
+    expect(type).toBe("error");
+    expect(message).toMatch(/Todos\/A \(locked\)/);
+    expect(message).toMatch(/Todos\/B/);
+    expect(message).not.toMatch(/Todos\/C/);
   });
 
   it("says so when there is nothing to move", async () => {

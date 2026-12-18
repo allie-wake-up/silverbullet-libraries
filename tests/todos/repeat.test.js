@@ -84,4 +84,19 @@ describe("the next date", () => {
       advance("2027-01-15", "every week for 1 time", "2027-01-15"),
     ).toBeNull();
   });
+
+  it("keeps the time of day while using up a count", () => {
+    expect(
+      advance("2027-01-01T09:00", "every week for 3 times", "2027-01-01"),
+    ).toEqual({
+      due: "2027-01-08T09:00",
+      repeat: "every week for 2 times",
+    });
+  });
+
+  it("throws on a phrase it doesn't understand", () => {
+    expect(() => advance("2027-01-01", "weekly", "2027-01-01")).toThrow(
+      /Unsupported repeat/,
+    );
+  });
 });

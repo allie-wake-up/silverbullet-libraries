@@ -15,14 +15,33 @@ export type Todo = {
 // A null removes the field.
 export type Patch = { [K in keyof Todo]?: Todo[K] | null };
 
-const DUE = /^\d{4}-\d{2}-\d{2}(T\d{2}:\d{2})?$/;
+const DUE = /^(\d{4})-(\d{2})-(\d{2})(?:T(\d{2}):(\d{2}))?$/;
+const NO_TITLE = "This todo has no title.";
+
+function isRealDue(due: string): boolean {
+  const match = DUE.exec(due);
+  if (!match) {
+    return false;
+  }
+  const [year, month, day, hour, minute] = match
+    .slice(1)
+    .map((part) => Number(part ?? 0));
+  const date = new Date(Date.UTC(year, month - 1, day));
+  return (
+    date.getUTCFullYear() === year &&
+    date.getUTCMonth() === month - 1 &&
+    date.getUTCDate() === day &&
+    hour < 24 &&
+    minute < 60
+  );
+}
 
 export function problems(todo: Todo): string[] {
   const found: string[] = [];
   if (!todo.title?.trim()) {
-    found.push("This todo has no title.");
+    found.push(NO_TITLE);
   }
-  if (todo.due && !DUE.test(todo.due)) {
+  if (todo.due && !isRealDue(todo.due)) {
     found.push("The due date must look like 2026-12-20 or 2026-12-20T09:00.");
   }
   if (todo.repeat) {
@@ -44,7 +63,7 @@ export function complete(todo: Todo, now: string): Patch {
   if (todo.repeat === "custom") {
     throw new Error("A custom repeat can't be completed here yet.");
   }
-  const [problem] = problems(todo);
+  const problem = problems(todo).find((found) => found !== NO_TITLE);
   if (problem) {
     throw new Error(problem);
   }

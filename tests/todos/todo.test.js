@@ -48,6 +48,13 @@ describe("completing", () => {
     });
   });
 
+  it("rolls a repeating todo forward without a title", () => {
+    expect(complete({ ...weekly, title: " " }, NOW)).toMatchObject({
+      completed: false,
+      due: "2027-01-15T09:00",
+    });
+  });
+
   it.each([
     [{ ...weekly, due: undefined }, /needs a due date/],
     [{ ...weekly, repeat: "weekly" }, /isn't a repeat/],
@@ -111,6 +118,22 @@ describe("problems", () => {
     expect(problems(weekly)).toEqual([]);
     expect(problems({ ...weekly, repeat: "custom" })).toEqual([]);
   });
+
+  it.each(["2027-13-45", "2027-02-30", "2027-01-10T25:00", "2027-01-10T09:60"])(
+    "rejects the due date %s, which can't exist",
+    (due) => {
+      expect(problems({ title: "A", due })).toEqual([
+        expect.stringMatching(/due date must look like/),
+      ]);
+    },
+  );
+
+  it.each(["2028-02-29", "2027-01-10T00:00", "2027-12-31T23:59"])(
+    "accepts the due date %s",
+    (due) => {
+      expect(problems({ title: "A", due })).toEqual([]);
+    },
+  );
 
   it("names each one", () => {
     expect(problems({ title: " ", due: "tomorrow" })).toHaveLength(2);

@@ -29,12 +29,23 @@ const LAST_COMPLETION = ["todos", "lastCompletion"];
 type Completion = { page: string; uid?: string; before: Patch; after: Patch };
 
 async function now(): Promise<string> {
-  return localTime(new Date(), await config.get("todos.timeZone", ""));
+  const timeZone: string = await config.get("todos.timeZone", "");
+  try {
+    return localTime(new Date(), timeZone);
+  } catch {
+    await fail(
+      `todos.timeZone "${timeZone}" isn't a time zone. Using this device's.`,
+    );
+    return localTime(new Date());
+  }
+}
+
+function messageOf(error: unknown): string {
+  return error instanceof Error ? error.message : String(error);
 }
 
 function fail(error: unknown) {
-  const message = error instanceof Error ? error.message : String(error);
-  return editor.flashNotification(message, "error");
+  return editor.flashNotification(messageOf(error), "error");
 }
 
 async function pageExists(name: string): Promise<boolean> {
@@ -86,18 +97,29 @@ async function recordCompletion(page: string, todo: Todo, patch: Patch) {
   await datastore.set(LAST_COMPLETION, completion);
 }
 
+// Applies a completion, records it for undo and says what happened.
+async function applyCompletion(page: string, todo: Todo, patch: Patch) {
+  await applyPatch(page, patch);
+  try {
+    await recordCompletion(page, todo, patch);
+  } catch (error) {
+    throw new Error(
+      `"${todo.title}" is completed, but this can't be undone: ${messageOf(error)}`,
+      { cause: error },
+    );
+  }
+  if (!patch.completed) {
+    await editor.flashNotification(`Done. Next due ${patch.due}`);
+  }
+}
+
 export async function toggleCompleted(page: string) {
   try {
     const todo = await requireTodo(page);
     if (todo.completed) {
       await applyPatch(page, reopen());
-      return;
-    }
-    const patch = complete(todo, await now());
-    await applyPatch(page, patch);
-    await recordCompletion(page, todo, patch);
-    if (!patch.completed) {
-      await editor.flashNotification(`Done. Next due ${patch.due}`);
+    } else {
+      await applyCompletion(page, todo, complete(todo, await now()));
     }
   } catch (error) {
     await fail(error);
@@ -106,25 +128,29 @@ export async function toggleCompleted(page: string) {
 
 // Todo: Complete
 export async function completeCurrent() {
-  const page = await editor.getCurrentPage();
-  const todo = await readTodo(page);
-  if (!todo) {
-    await fail("This page isn't a todo.");
-  } else if (todo.completed) {
-    await fail("This todo is already completed.");
-  } else {
-    await toggleCompleted(page);
+  try {
+    const page = await editor.getCurrentPage();
+    const todo = await readTodo(page);
+    if (!todo) {
+      await fail("This page isn't a todo.");
+    } else if (todo.completed) {
+      await fail("This todo is already completed.");
+    } else {
+      await toggleCompleted(page);
+    }
+  } catch (error) {
+    await fail(error);
   }
 }
 
 // Todo: Undo Completion
 export async function undoCompletion() {
-  const last: Completion | null = await datastore.get(LAST_COMPLETION);
-  if (!last) {
-    await fail("There is no completion to undo on this device.");
-    return;
-  }
   try {
+    const last: Completion | null = await datastore.get(LAST_COMPLETION);
+    if (!last) {
+      await fail("There is no completion to undo on this device.");
+      return;
+    }
     const todo = await requireTodo(last.page);
     if (todo.uid !== last.uid || !hasValues(todo, last.after)) {
       throw new Error("This todo has changed since it was completed.");
@@ -137,18 +163,34 @@ export async function undoCompletion() {
   }
 }
 
-// Finishes a completed value typed into the frontmatter.
+// Finishes a completed value typed into the frontmatter. Runs on every save.
 export async function settleSaved(page: string) {
-  const todo = await readTodo(page);
+  let todo: Todo | null;
+  try {
+    todo = await readTodo(page);
+  } catch (error) {
+    console.error(`Couldn't read ${page} to settle it:`, error);
+    return;
+  }
   if (!todo || problems(todo).length > 0 || todo.repeat === "custom") {
     return;
   }
-  const patch = settle(todo, await now());
-  if (patch) {
-    await applyPatch(page, patch);
-    if (todo.completed) {
-      await recordCompletion(page, todo, patch);
+  try {
+    // Only a completion with no completedAt needs the time
+    const patch = settle(
+      todo,
+      todo.completed && !todo.completedAt ? await now() : "",
+    );
+    if (!patch) {
+      return;
     }
+    if (todo.completed) {
+      await applyCompletion(page, todo, patch);
+    } else {
+      await applyPatch(page, patch);
+    }
+  } catch (error) {
+    await fail(error);
   }
 }
 
@@ -191,10 +233,17 @@ export async function fromTask() {
     await fail("Only an open task can become a todo.");
     return;
   }
+  let created: { page: string; uid: string };
   try {
-    const { page, uid } = await createTodo(task.text);
+    created = await createTodo(task.text);
+  } catch (error) {
+    await fail(error);
+    return;
+  }
+  const { page, uid } = created;
+  try {
     if ((await editor.getText()).slice(line.from, line.to) !== line.text) {
-      throw new Error(`Created ${page}, but the task moved: link it yourself.`);
+      throw new Error("the task moved");
     }
     await editor.replaceRange(
       line.from,
@@ -202,7 +251,9 @@ export async function fromTask() {
       task.marker + liveLink(page, shortId(uid)),
     );
   } catch (error) {
-    await fail(error);
+    await fail(
+      `Created ${page}, but couldn't link it (${messageOf(error)}). Link it by hand.`,
+    );
   }
 }
 
@@ -251,6 +302,14 @@ export async function renameToTitle() {
 
 // Todos: Archive Completed. The todos come from a query in Space Lua.
 export async function archiveCompleted(todos: (Todo & { name: string })[]) {
+  try {
+    await archiveOld(todos);
+  } catch (error) {
+    await fail(error);
+  }
+}
+
+async function archiveOld(todos: (Todo & { name: string })[]) {
   const days = await config.get("todos.archiveAfterDays", 10);
   const old = archivable(todos, await now(), days);
   const count = `${old.length} ${old.length === 1 ? "todo" : "todos"}`;
@@ -269,14 +328,19 @@ export async function archiveCompleted(todos: (Todo & { name: string })[]) {
   }
   const failed: string[] = [];
   for (const { name, title, uid = "" } of old) {
-    const page = await uniqueName(
-      COMPLETED_FOLDER,
-      title || name.slice(FOLDER.length),
-      uid,
-      pageExists,
-    );
-    if (!(await renamePage(name, page).catch(() => false))) {
-      failed.push(name);
+    try {
+      const page = await uniqueName(
+        COMPLETED_FOLDER,
+        title || name.slice(FOLDER.length),
+        uid,
+        pageExists,
+      );
+      // A false result has already been explained to the user by the rename
+      if (!(await renamePage(name, page))) {
+        failed.push(name);
+      }
+    } catch (error) {
+      failed.push(`${name} (${messageOf(error)})`);
     }
   }
   if (failed.length > 0) {
