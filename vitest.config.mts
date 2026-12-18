@@ -22,6 +22,7 @@ export default defineConfig({
           include: [
             "tests/print/{options,text,worker}.test.js",
             "tests/files/{model,ops,worker,contexts,icons}.test.js",
+            "tests/todos/*.test.js",
           ],
         },
       },
