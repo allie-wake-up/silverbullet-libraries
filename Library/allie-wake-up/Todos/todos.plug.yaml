@@ -1,0 +1,43 @@
+name: todos
+functions:
+  toggleCompleted:
+    path: ./src/todos.ts:toggleCompleted
+  settleSaved:
+    path: ./src/todos.ts:settleSaved
+    events:
+      - page:saved
+  completeCurrent:
+    path: ./src/todos.ts:completeCurrent
+    command:
+      name: "Todo: Complete"
+      requireMode: rw
+      requireEditor: page
+  undoCompletion:
+    path: ./src/todos.ts:undoCompletion
+    command:
+      name: "Todo: Undo Completion"
+      requireMode: rw
+  newTodo:
+    path: ./src/todos.ts:newTodo
+    command:
+      name: "Todo: New"
+      requireMode: rw
+      opensInput: true
+  fromTask:
+    path: ./src/todos.ts:fromTask
+    command:
+      name: "Todo: From Task"
+      requireMode: rw
+      requireEditor: page
+  linkTo:
+    path: ./src/todos.ts:linkTo
+  headerInfo:
+    path: ./src/todos.ts:headerInfo
+  renameToTitle:
+    path: ./src/todos.ts:renameToTitle
+    command:
+      name: "Todo: Rename Page to Title"
+      requireMode: rw
+      requireEditor: page
+  archiveCompleted:
+    path: ./src/todos.ts:archiveCompleted

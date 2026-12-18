@@ -7,6 +7,7 @@ import { readFileSync } from "node:fs";
 const FILES = [
   "Library/allie-wake-up/Print/print.plug.js",
   "Library/allie-wake-up/Files/files.plug.js",
+  "Library/allie-wake-up/Todos/todos.plug.js",
 ];
 const strip = (s) => s.replace(/mtime:\d+/g, "mtime:0");
 let stale = false;
