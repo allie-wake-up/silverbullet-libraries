@@ -9,6 +9,7 @@ files:
 - Timers/Sound.md
 - Timers/Runner.md
 - Timers/Display.md
+- Timers/Report.md
 ---
 
 **Timers** puts a timer on a page. It keeps running while you visit other pages, and the page's frontmatter logs when it ran.
@@ -36,7 +37,18 @@ timeLog:
     end: '2026-12-19T09:25:00'
 ```
 
-Time logged on each page:
+Two reports show it:
+
+| Expression                         | Shows                                                          |
+| ---------------------------------- | -------------------------------------------------------------- |
+| `${timer.byDay()}`                 | Time spent on this page each day, for the latest 14 days logged |
+| `${timer.byDay("Project brief")}`  | The same for another page; a number after the name sets the days |
+| `${timer.byPage()}`                | Time spent on each page today                                  |
+| `${timer.byPage("2026-12-18")}`    | The same for another day                                       |
+
+They update a few seconds after a timer is paused or stopped. Time past midnight counts toward the next day.
+
+For a query of your own, `timer.totalLogged(p.timeLog)` is a page's total in seconds and `timer.secondsByDay(p.timeLog)["2026-12-18"]` its time on one day:
 
 ```markdown
 ${query[[
@@ -44,6 +56,14 @@ ${query[[
   where p.timeLog
   select { Page = "[[" .. p.name .. "]]", Time = timer.formatTime(timer.totalLogged(p.timeLog)) }
 ]]}
+```
+
+# Settings
+
+In Configuration → **Timers**, or in [[Library/Config]], `mini` shows timers as a small card that fits between paragraphs:
+
+```lua
+config.set("timers.size", "mini")
 ```
 
 # Implementation
@@ -54,3 +74,4 @@ ${query[[
 - [[Library/allie-wake-up/Timers/Sound|Sound]]: the ring and the chime
 - [[Library/allie-wake-up/Timers/Runner|Runner]]: start, pause, stop, the one-second tick, closing and renames
 - [[Library/allie-wake-up/Timers/Display|Display]]: the timer on a page, the button on other pages, slash commands and styles
+- [[Library/allie-wake-up/Timers/Report|Report]]: time per day and per page

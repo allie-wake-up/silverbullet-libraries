@@ -79,5 +79,16 @@ same("text", (pcall(timer.mergeEntry, "yes", entry)), false)
 same("total of text", timer.totalLogged("yes"), 0)
 same("total skips bad entries", timer.totalLogged { "x", { start = "soon" }, entry }, 1500)
 
+local days = timer.secondsByDay {
+  { start = "2026-12-18T23:30:00", ["end"] = "2026-12-19T00:15:00" },
+  { start = "2026-12-19T09:00:00.000Z", ["end"] = "2026-12-19T09:10:00.000Z" },
+  { start = "2026-12-20T10:00:00", ["end"] = "2026-12-20T09:00:00" },
+  "x",
+}
+same("before midnight", days["2026-12-18"], 1800)
+same("after midnight", days["2026-12-19"], 1500)
+same("backwards entry", days["2026-12-20"], nil)
+same("no log", next(timer.secondsByDay(nil)), nil)
+
 if #failures > 0 then error(table.concat(failures, "\n")) end
 return "all passed"

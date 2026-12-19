@@ -5,7 +5,26 @@ description: The timer on a page, the button on other pages, and the slash comma
 
 Part of [[Library/allie-wake-up/Timers]].
 
-What shows. Widgets are found in the page and updated in place, so the page doesn't render again every second:
+What shows. The setting picks between two sizes:
+
+```space-lua
+-- boot: true
+-- priority: 20
+config.defineCategory {
+  name = "Timers",
+  description = "The Timers library.",
+  priority = 0,
+}
+
+config.define("timers", {
+  type = "object",
+  properties = {
+    size = { type = "string", enum = { "full", "mini" }, default = "full", ui = { category = "Timers", label = "Size of timers on a page: full, or mini to fit between paragraphs" } },
+  },
+})
+```
+
+Widgets are found in the page and updated in place, so the page doesn't render again every second:
 
 ```space-lua
 -- priority: 12
@@ -25,6 +44,8 @@ local play = icon '<path d="M7 4.5v15l12-7.5z" fill="currentColor"/>'
 local pause = icon '<path d="M8 5v14M16 5v14" stroke="currentColor" stroke-width="3.5" stroke-linecap="round"/>'
 local stop = icon '<rect x="6" y="6" width="12" height="12" rx="2" fill="currentColor"/>'
 local mute = icon '<path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15zM10 20.5h4M4 4l16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>'
+
+local bell = icon '<path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15zM10 20.5h4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>'
 
 local mainButton = {
   idle = { icon = play, label = "Start" },
@@ -72,12 +93,17 @@ local function show(node, phase, state, now, readOnly)
   timeNode.textContent = time
   timeNode.classList.toggle("sb-timer-long", #time > 5)
 
-  local heading = node.querySelector(".sb-timer-heading")
-  heading.textContent = phase == "paused" and "Paused" or phase == "ringing" and "Time's up" or describe(state)
-  heading.setAttribute("data-widest", describe(state))
-  node.querySelector(".sb-timer-note").textContent = phase == "running" and state.kind == "endless"
+  local status = phase == "paused" and "Paused" or phase == "ringing" and "Time's up" or describe(state)
+  local chimes = phase == "running" and state.kind == "endless"
     and "Chimes in " .. timer.formatTime(timer.nextChime(state, now))
-    or node.getAttribute("data-total")
+  local heading, note = node.querySelector(".sb-timer-heading"), node.querySelector(".sb-timer-note")
+  if heading then
+    heading.textContent = status
+    heading.setAttribute("data-widest", describe(state))
+    note.textContent = chimes or node.getAttribute("data-total")
+  else
+    note.textContent = chimes or phase == "running" and "of " .. status or status
+  end
 
   local main, stopButton = node.querySelector(".sb-timer-main"), node.querySelector(".sb-timer-stop")
   -- Replacing the icon every second could swallow a click
@@ -155,17 +181,20 @@ local function build(kind, text)
       dom.text("Timer: use a duration like 25m or 1h30m, not " .. tostring(text)),
     })
   end
-  local page = editor.getCurrentPage()
+  local page, mini = editor.getCurrentPage(), config.get("timers.size", "full") == "mini"
   local node = dom.div {
-    class = "sb-timer",
+    class = mini and "sb-timer sb-timer-mini" or "sb-timer",
     ["data-kind"] = kind,
     ["data-duration"] = tostring(duration),
     ["data-total"] = totalText(page),
     dom.div { class = "sb-timer-ring" },
     dom.div {
       class = "sb-timer-details",
-      dom.div { class = "sb-timer-heading" },
-      dom.div { class = "sb-timer-note" },
+      dom.div {
+        class = "sb-timer-text",
+        dom.div { class = mini and "sb-timer-time" or "sb-timer-heading" },
+        dom.div { class = "sb-timer-note" },
+      },
       dom.div {
         class = "sb-timer-buttons",
         dom.button { class = "sb-timer-main", onclick = function() pressMain(kind, duration) end },
@@ -180,7 +209,8 @@ local function build(kind, text)
       },
     },
   }
-  node.querySelector(".sb-timer-ring").innerHTML = ring .. '<span class="sb-timer-time"></span>'
+  node.querySelector(".sb-timer-ring").innerHTML = ring
+    .. (mini and '<span class="sb-timer-bell">' .. bell .. "</span>" or '<span class="sb-timer-time"></span>')
   node.querySelector(".sb-timer-stop").innerHTML = stop
   local now = os.time()
   local phase, state = phaseOf(page, timer.running(), now)
@@ -372,6 +402,44 @@ w.document.body.appendChild(w.sbTimerPill)
 .sb-timer button svg {
   width: 43%;
   height: 43%;
+}
+.sb-timer.sb-timer-mini {
+  --timer-ring: 52px;
+  --timer-button: 44px;
+  gap: 16px;
+  padding: 12px 16px;
+  border-radius: 20px;
+}
+.sb-timer-mini .sb-timer-track,
+.sb-timer-mini .sb-timer-progress {
+  stroke-width: 3;
+}
+.sb-timer-mini .sb-timer-bell {
+  position: absolute;
+  inset: 32%;
+  color: var(--timer-color);
+}
+.sb-timer-mini .sb-timer-details {
+  display: flex;
+  align-items: center;
+  gap: 28px;
+}
+/* Wide enough for an hour or "Chimes in 14:59", so the buttons stay put */
+.sb-timer-mini .sb-timer-text {
+  min-width: 112px;
+}
+.sb-timer-mini .sb-timer-time,
+.sb-timer-mini .sb-timer-time.sb-timer-long {
+  position: static;
+  display: block;
+  font-size: 30px;
+  line-height: 1.1;
+}
+.sb-timer-mini .sb-timer-note {
+  font-size: 13px;
+}
+.sb-timer-mini .sb-timer-buttons {
+  margin-top: 0;
 }
 .sb-timer-error {
   color: var(--tone-danger);

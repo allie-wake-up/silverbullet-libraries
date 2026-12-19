@@ -65,6 +65,26 @@ function timer.totalLogged(log)
   end
   return total
 end
+
+--- Adds up the seconds in a page's timeLog for each day, splitting entries at midnight.
+--- @param log table
+--- @return table seconds keyed by day, such as "2026-12-19"
+function timer.secondsByDay(log)
+  local days = {}
+  if type(log) ~= "table" then return days end
+  for _, entry in ipairs(log) do
+    local from = type(entry) == "table" and readTime(entry.start)
+    local to = type(entry) == "table" and readTime(entry["end"])
+    while from and to and from < to do
+      local date = os.date("*t", from)
+      local midnight = os.time { year = date.year, month = date.month, day = date.day + 1, hour = 0, min = 0, sec = 0 }
+      local day, stop = os.date("%Y-%m-%d", from), math.min(to, midnight)
+      days[day] = (days[day] or 0) + stop - from
+      from = stop
+    end
+  end
+  return days
+end
 ```
 
 Writing the log. Entries wait on the device until their page is written:
