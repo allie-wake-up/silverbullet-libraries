@@ -252,17 +252,17 @@ w.document.body.appendChild(w.sbTimerPill)
   display: none;
 }
 .sb-timer {
-  --timer-ring: 188px;
-  --timer-button: 60px;
+  --timer-ring: 152px;
+  --timer-button: 48px;
   box-sizing: border-box;
   display: flex;
   align-items: center;
-  gap: 28px;
+  gap: 22px;
   width: fit-content;
   max-width: 100%;
   margin: 8px auto;
-  padding: 22px 32px 22px 22px;
-  border-radius: 28px;
+  padding: 18px 26px 18px 18px;
+  border-radius: 24px;
   background: var(--timer-panel);
   line-height: 1.3;
 }
@@ -306,7 +306,7 @@ w.document.body.appendChild(w.sbTimerPill)
   font-size: calc(var(--timer-ring) * 0.175);
 }
 .sb-timer-heading {
-  font-size: 20px;
+  font-size: 17px;
   font-weight: 600;
   white-space: nowrap;
 }
@@ -321,14 +321,14 @@ w.document.body.appendChild(w.sbTimerPill)
 .sb-timer-note {
   min-height: 1.3em;
   color: var(--subtle-color);
-  font-size: 15px;
+  font-size: 14px;
   white-space: nowrap;
 }
 .sb-timer-buttons {
   display: flex;
-  gap: 12px;
-  min-width: calc(var(--timer-button) * 2 + 12px);
-  margin-top: 16px;
+  gap: 10px;
+  min-width: calc(var(--timer-button) * 2 + 10px);
+  margin-top: 12px;
 }
 #sb-main .cm-editor .sb-timer button {
   display: flex;
@@ -404,13 +404,10 @@ w.document.body.appendChild(w.sbTimerPill)
 }
 @media (max-width: 480px) {
   .sb-timer {
-    --timer-ring: 132px;
-    --timer-button: 48px;
-    gap: 18px;
-    padding: 16px 20px 16px 16px;
-  }
-  .sb-timer-heading {
-    font-size: 17px;
+    --timer-ring: 128px;
+    --timer-button: 44px;
+    gap: 16px;
+    padding: 14px 18px 14px 14px;
   }
 }
 ```
