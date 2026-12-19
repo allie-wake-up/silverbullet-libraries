@@ -43,7 +43,7 @@ Every page tagged `todo` becomes a todo, including ones you already have. Todos 
 - `every month on the 15th`, `every month on the last Fri`
 - any of them with an end: `every week until 2027-03-01`, `every day for 10 times`
 
-**Links.** A link inserted by these commands shows the todo's current title and due date, struck through once it's completed. A note that's already open shows changes when you reopen it. Renaming or moving the page keeps the link working.
+**Links.** A link inserted by these commands shows a checkbox with the todo's current title and due date, struck through once it's completed. Ticking it updates it right away; changes made elsewhere show when you reopen the note. Renaming or moving the page keeps the link working.
 
 # Queries
 
@@ -155,6 +155,61 @@ function todos.shortId(uid)
   return plain:sub(1, 8):lower()
 end
 
+-- Editor: Toggle Read Only Mode leaves system.getMode() at "rw"
+local function isReadOnly()
+  return system.getMode() == "ro" or editor.getUiOption("forcedROMode") == true
+end
+
+local function checkboxNode(page, completed, readOnly, onToggled)
+  return dom.input {
+    type = "checkbox",
+    class = "sb-todo-checkbox",
+    ["aria-label"] = "Completed",
+    checked = completed and "checked" or nil,
+    disabled = readOnly and "disabled" or nil,
+    -- Inside a link, either of these would open the page
+    onclick = function(e) e.stopPropagation() end,
+    ontouchend = function(e) e.stopPropagation() end,
+    onchange = function(e)
+      -- The page decides what shows: a refused or repeating completion leaves it open
+      e.target.checked = completed
+      e.target.blur()
+      if isReadOnly() then return end
+      system.invokeFunction("todos.toggleCompleted", page)
+      if onToggled then onToggled() end
+    end,
+  }
+end
+
+-- In 3.0.1 a checkbox keeps clicks near it from SilverBullet, so a link beside one opens its page itself
+local function opener(page)
+  return function(e)
+    -- First: anything that waits before this is too late to stop the browser reloading the app
+    e.preventDefault()
+    if not e.altKey then
+      editor.navigate(page, false, e.ctrlKey or e.metaKey)
+    end
+  end
+end
+
+local function labelNode(t)
+  local due = not t.completed and dueOf(t)
+  local node
+  node = dom.span {
+    class = "sb-todo-label",
+    onclick = opener(t.name),
+    checkboxNode(t.name, t.completed == true, isReadOnly(), function()
+      -- Not from the index, which may not have the change yet
+      local fresh = index.extractFrontmatter(space.readPage(t.name)).frontmatter
+      fresh.name = t.name
+      node.replaceWith(labelNode(fresh))
+    end),
+    dom.span { class = t.completed and "sb-todo-completed" or nil, dom.text(t.title or t.name) },
+    due and dom.span { class = "sb-todo-meta", dom.text(" · " .. due) },
+  }
+  return node
+end
+
 --- The live text of a link to a todo, found by the start of its uid.
 --- @param id string
 function todos.label(id)
@@ -166,33 +221,7 @@ function todos.label(id)
   if not t then
     return widget.html(dom.span { class = "sb-todo-missing", dom.text("Missing todo " .. id) })
   end
-  local due = not t.completed and dueOf(t)
-  return widget.html(dom.span {
-    dom.span { class = t.completed and "sb-todo-completed" or nil, dom.text(t.title or t.name) },
-    due and dom.span { class = "sb-todo-meta", dom.text(" · " .. due) },
-  })
-end
-
--- Editor: Toggle Read Only Mode leaves system.getMode() at "rw"
-local function isReadOnly()
-  return system.getMode() == "ro" or editor.getUiOption("forcedROMode") == true
-end
-
-local function checkboxNode(page, completed, readOnly)
-  return dom.input {
-    type = "checkbox",
-    class = "sb-todo-checkbox",
-    ["aria-label"] = "Completed",
-    checked = completed and "checked" or nil,
-    disabled = readOnly and "disabled" or nil,
-    onchange = function(e)
-      -- The page decides what shows: a refused or repeating completion leaves it open
-      e.target.checked = completed
-      e.target.blur()
-      if isReadOnly() then return end
-      system.invokeFunction("todos.toggleCompleted", page)
-    end,
-  }
+  return widget.html(labelNode(t))
 end
 
 local function priorityChip(t)
@@ -200,16 +229,16 @@ local function priorityChip(t)
   return dom.span { class = "sb-todo-priority", ["data-priority"] = t.priority, dom.text(t.priority) }
 end
 
--- A markdown link would reload the app: in 3.0.1 the checkbox keeps clicks in its row from SilverBullet
+-- No href: a click SilverBullet misses would reload the app
 local function rowLink(t)
+  local open = opener(t.name)
   return dom.a {
-    class = "sb-wiki-link",
-    href = "#",
+    class = "sb-wiki-link sb-todo-link",
+    role = "link",
+    tabindex = "0",
     title = t.name,
-    onclick = function(e)
-      e.preventDefault()
-      editor.navigate(t.name, false, e.ctrlKey or e.metaKey)
-    end,
+    onclick = open,
+    onkeydown = function(e) if e.key == "Enter" then open(e) end end,
     dom.text(tostring(t.title or t.name)),
   }
 end
@@ -467,6 +496,16 @@ command.define {
 .sb-todo-warning,
 .sb-todo-missing {
   color: #d97706;
+}
+.sb-wiki-link:has(.sb-todo-label) > .sb-page-decoration-icon {
+  display: none;
+}
+.sb-todo-label > .sb-todo-checkbox {
+  margin: 0 6px 0 0;
+  vertical-align: -1px;
+}
+.sb-todo-link {
+  cursor: pointer;
 }
 .sb-todo-due {
   display: inline-flex;
