@@ -94,6 +94,16 @@ describe("the next date", () => {
     });
   });
 
+  it("throws rather than ending a series that has no end", () => {
+    expect(() =>
+      advance("2027-06-01", "every 5 months on the 31st", "2027-06-01"),
+    ).toThrow();
+  });
+
+  it("rejects an until date that doesn't exist", () => {
+    expect(parseRepeat("every week until 2027-02-30")).toBeNull();
+  });
+
   it("throws on a phrase it doesn't understand", () => {
     expect(() => advance("2027-01-01", "weekly", "2027-01-01")).toThrow(
       /Unsupported repeat/,

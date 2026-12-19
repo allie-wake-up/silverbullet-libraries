@@ -29,6 +29,11 @@ const ORDINALS: Record<string, number> = {
   last: -1,
 };
 
+export function isRealDate(date: string): boolean {
+  const time = Date.parse(`${date}T00:00Z`);
+  return !isNaN(time) && new Date(time).toISOString().startsWith(date);
+}
+
 function dayCode(name: string): string | undefined {
   const index = DAY_NAMES.findIndex(
     (day) => day === name || day.slice(0, 3) === name,
@@ -59,7 +64,11 @@ export function parseRepeat(phrase: string): Repeat | null {
     return null;
   }
   const [, interval = "1", unit, on, until, count] = match;
-  if (Number(interval) < 1 || (count && Number(count) < 1)) {
+  if (
+    Number(interval) < 1 ||
+    (count && Number(count) < 1) ||
+    (until && !isRealDate(until))
+  ) {
     return null;
   }
   let days: string | null = "";
@@ -126,6 +135,9 @@ export function advance(
       };
     }
     used++;
+  }
+  if (!repeat.until && !repeat.count) {
+    throw new Error(`Couldn't find the next date for "${phrase}".`);
   }
   return null;
 }

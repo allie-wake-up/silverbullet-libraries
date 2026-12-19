@@ -14,6 +14,7 @@ import {
   inverse,
   liveLink,
   localTime,
+  normalize,
   parseTaskLine,
   type Patch,
   problems,
@@ -66,7 +67,7 @@ async function readTodo(page: string): Promise<Todo | null> {
     "index.extractFrontmatter",
     await currentText(page),
   );
-  return frontmatter.tags?.includes("todo") ? frontmatter : null;
+  return frontmatter.tags?.includes("todo") ? normalize(frontmatter) : null;
 }
 
 async function requireTodo(page: string): Promise<Todo> {
@@ -166,13 +167,16 @@ export async function undoCompletion() {
 // Finishes a completed value typed into the frontmatter. Runs on every save.
 export async function settleSaved(page: string) {
   let todo: Todo | null;
+  let settleable: boolean;
   try {
     todo = await readTodo(page);
+    settleable =
+      !!todo && problems(todo).length === 0 && todo.repeat !== "custom";
   } catch (error) {
     console.error(`Couldn't read ${page} to settle it:`, error);
     return;
   }
-  if (!todo || problems(todo).length > 0 || todo.repeat === "custom") {
+  if (!todo || !settleable) {
     return;
   }
   try {
@@ -257,19 +261,25 @@ export async function fromTask() {
   }
 }
 
-// The live link to a todo, giving it a uid if it was made by hand.
-export async function linkTo(page: string): Promise<string> {
-  let { uid } = await requireTodo(page);
-  if (!uid) {
-    uid = crypto.randomUUID().toUpperCase();
-    await applyPatch(page, { uid });
+// A todo made by hand has no uid until something needs it.
+async function ensureUid(page: string, todo: Todo): Promise<string> {
+  if (todo.uid) {
+    return todo.uid;
   }
+  const uid = crypto.randomUUID().toUpperCase();
+  await applyPatch(page, { uid });
+  return uid;
+}
+
+export async function linkTo(page: string): Promise<string> {
+  const uid = await ensureUid(page, await requireTodo(page));
   return liveLink(page, shortId(uid));
 }
 
 export type HeaderInfo = { warnings: string[]; nameMatches: boolean };
 
-export function headerInfo(page: string, todo: Todo): HeaderInfo {
+export function headerInfo(page: string, values: object): HeaderInfo {
+  const todo = normalize(values);
   return {
     warnings: problems(todo),
     nameMatches:
@@ -285,11 +295,13 @@ function renamePage(oldPage: string, page: string): Promise<boolean> {
 export async function renameToTitle() {
   try {
     const page = await editor.getCurrentPage();
-    const { title, uid = "" } = await requireTodo(page);
+    const todo = await requireTodo(page);
+    const { title } = todo;
     if (!title?.trim()) {
       throw new Error("This todo has no title.");
     }
-    if (!nameMatchesTitle(page, title, uid)) {
+    if (!nameMatchesTitle(page, title, todo.uid ?? "")) {
+      const uid = await ensureUid(page, todo);
       await renamePage(
         page,
         await uniqueName(folderOf(page), title, uid, pageExists),
@@ -311,7 +323,7 @@ export async function archiveCompleted(todos: (Todo & { name: string })[]) {
 
 async function archiveOld(todos: (Todo & { name: string })[]) {
   const days = await config.get("todos.archiveAfterDays", 10);
-  const old = archivable(todos, await now(), days);
+  const old = archivable(todos.map(normalize), await now(), days);
   const count = `${old.length} ${old.length === 1 ? "todo" : "todos"}`;
   if (old.length === 0) {
     await editor.flashNotification(
@@ -327,12 +339,13 @@ async function archiveOld(todos: (Todo & { name: string })[]) {
     return;
   }
   const failed: string[] = [];
-  for (const { name, title, uid = "" } of old) {
+  for (const todo of old) {
+    const { name, title } = todo;
     try {
       const page = await uniqueName(
         COMPLETED_FOLDER,
         title || name.slice(FOLDER.length),
-        uid,
+        await ensureUid(name, todo),
         pageExists,
       );
       // A false result has already been explained to the user by the rename

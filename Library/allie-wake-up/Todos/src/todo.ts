@@ -1,4 +1,4 @@
-import { advance, parseRepeat } from "./repeat.ts";
+import { advance, isRealDate, parseRepeat } from "./repeat.ts";
 
 export type Todo = {
   title?: string;
@@ -15,25 +15,35 @@ export type Todo = {
 // A null removes the field.
 export type Patch = { [K in keyof Todo]?: Todo[K] | null };
 
-const DUE = /^(\d{4})-(\d{2})-(\d{2})(?:T(\d{2}):(\d{2}))?$/;
+const DUE = /^(\d{4}-\d{2}-\d{2})(?:T([01]\d|2[0-3]):[0-5]\d)?$/;
+const TEXT_FIELDS = [
+  "title",
+  "due",
+  "priority",
+  "list",
+  "repeat",
+  "completedAt",
+  "uid",
+] as const;
 const NO_TITLE = "This todo has no title.";
 
 function isRealDue(due: string): boolean {
   const match = DUE.exec(due);
-  if (!match) {
-    return false;
+  return !!match && isRealDate(match[1]);
+}
+
+// YAML reads a hand-written title: 2027 as a number, among others.
+export function normalize<T extends object>(frontmatter: T): T & Todo {
+  const todo = { ...frontmatter } as Record<string, unknown>;
+  for (const field of TEXT_FIELDS) {
+    if (todo[field] !== undefined && todo[field] !== null) {
+      todo[field] = String(todo[field]);
+    }
   }
-  const [year, month, day, hour, minute] = match
-    .slice(1)
-    .map((part) => Number(part ?? 0));
-  const date = new Date(Date.UTC(year, month - 1, day));
-  return (
-    date.getUTCFullYear() === year &&
-    date.getUTCMonth() === month - 1 &&
-    date.getUTCDate() === day &&
-    hour < 24 &&
-    minute < 60
-  );
+  if (todo.completions !== undefined && todo.completions !== null) {
+    todo.completions = [todo.completions].flat().map(String);
+  }
+  return todo as T & Todo;
 }
 
 export function problems(todo: Todo): string[] {

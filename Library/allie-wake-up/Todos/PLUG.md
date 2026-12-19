@@ -34,7 +34,7 @@ repeat: every week
 
 Only `title` and `completed` are required. `due` is a date, or a date and a time. `priority` is `high`, `medium` or `low`. The page shows these as a header; pick **Edit source** in its menu for the YAML.
 
-Todos stay out of the page picker, the space tree and link completion, so they don't crowd your pages. Find them with **Todos: Browse**, or in the page picker's All segment.
+Every page tagged `todo` becomes a todo, including ones you already have. Todos stay out of the page picker, the space tree and link completion, so they don't crowd your pages. Find them with **Todos: Browse**, or in the page picker's All segment.
 
 **Repeating.** Completing a repeating todo moves `due` to the next date after both today and the current one, and logs the time in `completions`. These phrases work:
 
@@ -79,7 +79,7 @@ config.set("todos.archiveAfterDays", 30)
 config.set("todos.timeZone", "Europe/Amsterdam")
 ```
 
-Without a time zone, "today" is the device's.
+The time zone is used when completing and archiving; without one, they use the device's. `date.today()` in a query always uses the device's.
 
 # Implementation
 
@@ -178,7 +178,10 @@ local function checkboxNode(page, completed, readOnly)
     ["aria-label"] = "Completed",
     checked = completed and "checked" or nil,
     disabled = readOnly and "disabled" or nil,
-    onchange = function()
+    onchange = function(e)
+      -- The page decides what shows: a refused or repeating completion leaves it open
+      e.target.checked = completed
+      e.target.blur()
       system.invokeFunction("todos.toggleCompleted", page)
     end,
   }
@@ -191,7 +194,7 @@ end
 
 -- A title is page text, so it must not close the link or run as Lua
 local function titleLink(t)
-  local title = tostring(t.title or t.name):gsub("%]%]", "] ]"):gsub("%$%{", "$ {")
+  local title = tostring(t.title or t.name):gsub("%[", "("):gsub("%]", ")"):gsub("%$%{", "$ {")
   return markdown.link(t, title)
 end
 
@@ -242,6 +245,10 @@ local function dueInput(ctx)
   local due = type(ctx.values.due) == "string" and ctx.values.due or ""
   local date, time = due:sub(1, 10), due:sub(12, 16)
   local set = setter(ctx, "due")
+  -- Kept up to date here, as the header may not render again between the two inputs
+  local function save()
+    set(date ~= "" and (time ~= "" and date .. "T" .. time or date) or nil)
+  end
   return dom.span {
     class = "sb-todo-due",
     widgets.dateInput {
@@ -249,7 +256,9 @@ local function dueInput(ctx)
       placeholder = "YYYY-MM-DD",
       readOnly = ctx.readOnly,
       onChange = function(picked)
-        set(picked and (time ~= "" and picked .. "T" .. time or picked))
+        date = picked or ""
+        if date == "" then time = "" end
+        save()
       end,
     },
     (date ~= "" and not ctx.readOnly or time ~= "") and dom.input {
@@ -259,8 +268,9 @@ local function dueInput(ctx)
       value = time,
       disabled = ctx.readOnly and "disabled" or nil,
       onchange = function(e)
-        local picked = e.target.value
-        set(picked ~= "" and date .. "T" .. picked:sub(1, 5) or date)
+        if date == "" then return end
+        time = e.target.value:sub(1, 5)
+        save()
       end,
     },
   }

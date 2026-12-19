@@ -243,6 +243,26 @@ describe("completing", () => {
     expect(space.notes.map(([type]) => type)).toEqual(["error", "error"]);
   });
 
+  it("settles a todo whose YAML values aren't text", async () => {
+    space = fakeSpace({
+      pages: {
+        "Todos/A": todo({
+          title: 2027,
+          completed: true,
+          due: "2027-01-08",
+          repeat: "every week",
+          completions: "2027-01-01T08:00",
+        }),
+      },
+    });
+    await settleSaved("Todos/A");
+    expect(space.pages["Todos/A"]).toMatchObject({
+      completed: false,
+      due: "2027-01-15",
+      completions: ["2027-01-10T18:30", "2027-01-01T08:00"],
+    });
+  });
+
   it("ignores saved pages with nothing to settle", async () => {
     const broken = todo({ completed: true, repeat: "weekly" });
     space = fakeSpace({
@@ -317,6 +337,30 @@ describe("naming", () => {
       warnings: [expect.any(String), expect.any(String)],
       nameMatches: false,
     });
+  });
+
+  it("tells the header about values that aren't text", () => {
+    expect(headerInfo("Todos/2027", { title: 2027, repeat: 5 })).toEqual({
+      warnings: [
+        "A repeating todo needs a due date.",
+        '"5" isn\'t a repeat SilverBullet understands.',
+      ],
+      nameMatches: true,
+    });
+  });
+
+  it("gives a todo without a uid one before using it in a name", async () => {
+    space = fakeSpace({
+      open: "Todos/Old",
+      pages: {
+        "Todos/Old": { tags: ["todo"], title: "New", completed: false },
+        "Todos/New": todo(),
+      },
+    });
+    await renameToTitle();
+    const [[, page]] = space.renames;
+    expect(page).toMatch(/^Todos\/New \([0-9a-f]{4}\)$/);
+    expect(space.pages[page].uid).toBeTruthy();
   });
 
   it("renames the page to its title, in its folder", async () => {
