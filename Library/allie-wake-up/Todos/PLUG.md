@@ -116,11 +116,7 @@ tag.define {
       title = schema.string(),
       completed = schema.boolean(),
       due = { type = "string", pattern = "^\\d{4}-\\d{2}-\\d{2}(T\\d{2}:\\d{2})?$" },
-      priority = schema.enum {
-        { value = "high", icon = "arrow-up", color = "#d97706" },
-        { value = "medium", icon = "minus", color = "#3b82f6" },
-        { value = "low", icon = "arrow-down", color = "#64748b" },
-      },
+      priority = schema.enum { "high", "medium", "low" },
       list = schema.string(),
       ["repeat"] = schema.string(),
       completedAt = schema.string(),
@@ -149,9 +145,7 @@ local dueOf = function(t)
   return type(t.due) == "string" and (t.due:gsub("T", " ")) or nil
 end
 
-local prioritySchema = function()
-  return schema.property("todo", "priority") or {}
-end
+local priorities = { "high", "medium", "low" }
 
 function todos.shortId(uid)
   if type(uid) ~= "string" then return nil end
@@ -192,8 +186,13 @@ end
 
 local function priorityChip(t)
   if not t.priority then return nil end
-  local values = prioritySchema().values
-  return widgets.enumChip(t.priority, values and values[t.priority])
+  return dom.span { class = "sb-todo-priority", ["data-priority"] = t.priority, dom.text(t.priority) }
+end
+
+-- A title is page text, so it must not close the link or run as Lua
+local function titleLink(t)
+  local title = tostring(t.title or t.name):gsub("%]%]", "] ]"):gsub("%$%{", "$ {")
+  return markdown.link(t, title)
 end
 
 --- Renders a todo as a list item with a working checkbox.
@@ -201,9 +200,9 @@ end
 function templates.todoItem(t)
   local line = "* "
     .. widget.html(checkboxNode(t.name, t.completed, system.getMode() == "ro"))
-    .. " " .. markdown.link(t)
+    .. " " .. titleLink(t)
   local chip = priorityChip(t)
-  if chip then line = line .. " " .. chip end
+  if chip then line = line .. " " .. widget.html(chip) end
   local meta = {}
   if dueOf(t) then table.insert(meta, dueOf(t)) end
   if t.list then table.insert(meta, t.list) end
@@ -239,6 +238,34 @@ local function setter(ctx, key, clean)
   end
 end
 
+local function dueInput(ctx)
+  local due = type(ctx.values.due) == "string" and ctx.values.due or ""
+  local date, time = due:sub(1, 10), due:sub(12, 16)
+  local set = setter(ctx, "due")
+  return dom.span {
+    class = "sb-todo-due",
+    widgets.dateInput {
+      value = date,
+      placeholder = "YYYY-MM-DD",
+      readOnly = ctx.readOnly,
+      onChange = function(picked)
+        set(picked and (time ~= "" and picked .. "T" .. time or picked))
+      end,
+    },
+    (date ~= "" and not ctx.readOnly or time ~= "") and dom.input {
+      type = "time",
+      class = "sb-todo-time",
+      ["aria-label"] = "Due time",
+      value = time,
+      disabled = ctx.readOnly and "disabled" or nil,
+      onchange = function(e)
+        local picked = e.target.value
+        set(picked ~= "" and date .. "T" .. picked:sub(1, 5) or date)
+      end,
+    },
+  }
+end
+
 function todos.header(page, ctx)
   local v = ctx.values
   local ok, info = pcall(system.invokeFunction, "todos.headerInfo", page.name, v)
@@ -265,17 +292,10 @@ function todos.header(page, ctx)
     },
     dom.div {
       class = "sb-todo-fields",
-      field("Due", "due", widgets.dateTimeInput {
-        value = v.due,
-        allowDate = true,
-        readOnly = ctx.readOnly,
-        -- The input adds seconds and an offset; a todo's times are local
-        onChange = setter(ctx, "due", function(due) return due:sub(1, 16) end),
-      }),
+      field("Due", "due", dueInput(ctx)),
       field("Priority", "priority", widgets.selectInput {
         value = v.priority,
-        options = prioritySchema().enum or {},
-        values = prioritySchema().values,
+        options = priorities,
         readOnly = ctx.readOnly,
         onChange = setter(ctx, "priority"),
       }),
@@ -405,6 +425,10 @@ command.define {
   align-items: baseline;
   gap: 6px;
 }
+.sb-todo-field-label {
+  flex-shrink: 0;
+  white-space: nowrap;
+}
 .sb-todo-field-label,
 .sb-todo-meta {
   color: var(--subtle-color);
@@ -416,7 +440,33 @@ command.define {
 }
 .sb-todo-warning,
 .sb-todo-missing {
-  color: var(--ui-accent-color, #d97706);
+  color: #d97706;
+}
+.sb-todo-due {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.sb-todo-time {
+  font: inherit;
+  color: inherit;
+  background: transparent;
+  border: none;
+}
+.sb-todo-priority {
+  font-size: 0.8em;
+  padding: 0 6px;
+  border: 1px solid currentColor;
+  border-radius: 8px;
+}
+.sb-todo-priority[data-priority="high"] {
+  color: #d97706;
+}
+.sb-todo-priority[data-priority="medium"] {
+  color: #3b82f6;
+}
+.sb-todo-priority[data-priority="low"] {
+  color: var(--subtle-color);
 }
 .sb-todo-rename {
   align-self: flex-start;
