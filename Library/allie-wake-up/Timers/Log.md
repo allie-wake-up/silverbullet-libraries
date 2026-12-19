@@ -95,9 +95,13 @@ timer = timer or {}
 
 local flushing, flushAgain = false, false
 
-function timer.readLog(page)
+function timer.readFrontmatter(page)
   local text = editor.getCurrentPage() == page and editor.getText() or space.readPage(page)
-  return index.extractFrontmatter(text).frontmatter.timeLog
+  return index.extractFrontmatter(text).frontmatter
+end
+
+function timer.readLog(page)
+  return timer.readFrontmatter(page).timeLog
 end
 
 local function frontmatterEnd(text)
@@ -161,7 +165,7 @@ function timer.flush()
     end
   until not flushAgain
   flushing = false
-  if timer.showTotals then timer.showTotals() end
+  if timer.refreshFromPage then timer.refreshFromPage() end
 end
 
 function timer.record(page, from, to)

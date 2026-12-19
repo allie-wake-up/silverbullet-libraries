@@ -6,6 +6,7 @@ files:
 - Timers/Clock.md
 - Timers/Storage.md
 - Timers/Log.md
+- Timers/Color.md
 - Timers/Sound.md
 - Timers/Runner.md
 - Timers/Display.md
@@ -54,6 +55,8 @@ Each page gets its own color from your theme, repeating after seven pages. To ch
 timerColor: blue
 ```
 
+A countdown on the page uses it too. Without one, countdowns are orange.
+
 For a query of your own, `timer.totalLogged(p.timeLog)` is a page's total in seconds and `timer.secondsByDay(p.timeLog)["2026-12-18"]` its time on one day:
 
 ```markdown
@@ -77,6 +80,7 @@ config.set("timers.size", "mini")
 - [[Library/allie-wake-up/Timers/Clock|Clock]]: durations and time calculations
 - [[Library/allie-wake-up/Timers/Storage|Storage]]: what the device remembers
 - [[Library/allie-wake-up/Timers/Log|Log]]: merging and writing `timeLog`
+- [[Library/allie-wake-up/Timers/Color|Color]]: the colors a page can choose
 - [[Library/allie-wake-up/Timers/Sound|Sound]]: the ring and the chime
 - [[Library/allie-wake-up/Timers/Runner|Runner]]: start, pause, stop, the one-second tick, closing and renames
 - [[Library/allie-wake-up/Timers/Display|Display]]: the timer on a page, the button on other pages, slash commands and styles

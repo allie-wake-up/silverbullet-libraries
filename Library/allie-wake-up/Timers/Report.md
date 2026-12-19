@@ -10,7 +10,6 @@ Part of [[Library/allie-wake-up/Timers]].
 timer = timer or {}
 
 local defaultDays = 14
-local colors = { "orange", "blue", "green", "purple", "yellow", "aqua", "red" }
 
 local function formatSpent(seconds)
   if seconds < 60 then return seconds .. " s" end
@@ -77,13 +76,8 @@ local function pageNumbers()
   return numbers
 end
 
-local function chosenColor(page)
-  local name = type(page.timerColor) == "string" and page.timerColor:lower()
-  return name and table.includes(colors, name) and name or nil
-end
-
 local function automaticColor(number)
-  return colors[(number - 1) % #colors + 1]
+  return timer.colors[(number - 1) % #timer.colors + 1]
 end
 
 -- Chosen colors come first. Automatic ones repeat after the seventh page: where two meet, the later page takes a free one
@@ -100,7 +94,7 @@ local function colorRows(rows)
   table.sort(automatic, function(a, b) return a.number < b.number end)
   for _, row in ipairs(automatic) do
     local number = row.number
-    while used < #colors and taken[automaticColor(number)] do number = number + 1 end
+    while used < #timer.colors and taken[automaticColor(number)] do number = number + 1 end
     take(row, automaticColor(number))
   end
 end
@@ -143,7 +137,7 @@ function timer.byDay(page, days)
   page, days = page or editor.getCurrentPage(), days or defaultDays
   local found = (query[[from p = index.pages() where p.name == page limit 1]])[1]
   if not found then return problem("Timers: there is no page named " .. tostring(page)) end
-  local rows, color = {}, chosenColor(found) or automaticColor(pageNumbers()[page] or 1)
+  local rows, color = {}, timer.chosenColor(found) or automaticColor(pageNumbers()[page] or 1)
   for day, seconds in pairs(timer.secondsByDay(found.timeLog)) do
     table.insert(rows, { day = day, seconds = seconds, color = color, label = dom.text(formatDay(day)) })
   end
@@ -167,7 +161,7 @@ function timer.byPage(day)
   for _, page in ipairs(query[[from p = index.pages() where p.timeLog]]) do
     local seconds = timer.secondsByDay(page.timeLog)[day]
     if seconds then
-      table.insert(rows, { page = page.name, seconds = seconds, number = numbers[page.name] or 1, chosen = chosenColor(page), label = pageLink(page.name) })
+      table.insert(rows, { page = page.name, seconds = seconds, number = numbers[page.name] or 1, chosen = timer.chosenColor(page), label = pageLink(page.name) })
     end
   end
   table.sort(rows, function(a, b)
@@ -178,27 +172,6 @@ function timer.byPage(day)
   local title = "Time per page" .. (({ Today = " today", Yesterday = " yesterday" })[formatDay(day)] or ", " .. formatDay(day))
   return report(title, rows, "No time logged")
 end
-
-command.define {
-  name = "Timer: Set Color",
-  icon = "palette",
-  requireMode = "rw",
-  requireEditor = "page",
-  opensInput = true,
-  run = function()
-    local options = { { name = "automatic", description = "Let the reports choose" } }
-    for _, color in ipairs(colors) do table.insert(options, { name = color }) end
-    local picked = editor.filterBox("Color", options, "The color of this page in time reports")
-    if not picked then return end
-    local name = editor.getCurrentPage()
-    local page = { page = name, ref = name, tag = "page", name = name }
-    if picked.name == "automatic" then
-      object.update(page, {}, { remove = { "timerColor" } })
-    else
-      object.update(page, { timerColor = picked.name })
-    end
-  end,
-}
 ```
 
 ```space-style
@@ -256,25 +229,7 @@ command.define {
   min-width: 4px;
   height: 10px;
   border-radius: 0 4px 4px 0;
-  background: var(--everforest-orange, var(--tone-warning));
-}
-.sb-timer-bar > [data-color="blue"] {
-  background: var(--everforest-blue, var(--tone-info));
-}
-.sb-timer-bar > [data-color="green"] {
-  background: var(--everforest-green, var(--tone-success));
-}
-.sb-timer-bar > [data-color="purple"] {
-  background: var(--everforest-purple, color-mix(in srgb, var(--tone-info), var(--tone-danger)));
-}
-.sb-timer-bar > [data-color="yellow"] {
-  background: var(--everforest-yellow, color-mix(in srgb, var(--tone-warning), var(--tone-success)));
-}
-.sb-timer-bar > [data-color="aqua"] {
-  background: var(--everforest-aqua, color-mix(in srgb, var(--tone-info), var(--tone-success)));
-}
-.sb-timer-bar > [data-color="red"] {
-  background: var(--everforest-red, var(--tone-danger));
+  background: var(--timer-chosen);
 }
 .sb-timer-spent {
   text-align: right;

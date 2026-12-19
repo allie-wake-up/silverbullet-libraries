@@ -32,7 +32,7 @@ local function recordUntil(state, now)
   timer.record(state.page, state.start, timer.endTime(state, now, owns(state)))
 end
 
-function timer.start(page, kind, duration)
+function timer.start(page, kind, duration, color)
   local now, previous = os.time(), timer.running()
   if previous and previous.page == page then return end
   local resumed = timer.paused()[page] or { kind = kind, duration = duration, before = 0 }
@@ -40,6 +40,7 @@ function timer.start(page, kind, duration)
   timer.setPaused(page, nil)
   timer.setRunning {
     page = page,
+    color = color,
     kind = resumed.kind,
     duration = resumed.duration,
     before = resumed.before,

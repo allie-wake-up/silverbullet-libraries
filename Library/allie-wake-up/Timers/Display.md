@@ -130,6 +130,7 @@ local function showPill(running, page, now)
   showRing(pill, timer.ringFraction(running, now))
   pill.querySelector("span").textContent = timer.formatTime(timer.shownTime(running, now))
   pill.setAttribute("data-shown-kind", running.kind)
+  pill.setAttribute("data-color", running.color or "")
   pill.title = "Timer on " .. running.page
 end
 
@@ -144,18 +145,37 @@ function timer.updateDisplay()
   showPill(running, page, now)
 end
 
-local function totalText(page)
-  local ok, log = pcall(timer.readLog, page)
-  local total = ok and timer.totalLogged(log) or 0
-  return total > 0 and "Total " .. timer.formatTime(total) or ""
+local function readPage(page)
+  local ok, frontmatter = pcall(timer.readFrontmatter, page)
+  if not ok then return "", "" end
+  local total = timer.totalLogged(frontmatter.timeLog)
+  return total > 0 and "Total " .. timer.formatTime(total) or "", timer.chosenColor(frontmatter) or ""
 end
 
-function timer.showTotals()
-  local text = totalText(editor.getCurrentPage())
+--- Shows the page's total and color again, after its frontmatter has changed.
+function timer.refreshFromPage()
+  local page = editor.getCurrentPage()
+  local total, color = readPage(page)
   local nodes = w.document.querySelectorAll(".sb-timer")
-  for i = 0, nodes.length - 1 do nodes.item(i).setAttribute("data-total", text) end
+  for i = 0, nodes.length - 1 do
+    nodes.item(i).setAttribute("data-total", total)
+    nodes.item(i).setAttribute("data-color", color)
+  end
+  -- Other pages show the running timer without reading its page
+  local running = timer.running()
+  if running and running.page == page and running.color ~= color then
+    running.color = color
+    timer.setRunning(running)
+  end
   timer.updateDisplay()
 end
+
+event.listen {
+  name = "page:saved",
+  run = function()
+    if w.document.querySelector(".sb-timer") then timer.refreshFromPage() end
+  end,
+}
 
 local function pressMain(kind, duration)
   -- First: browsers only allow sound soon after a click
@@ -169,7 +189,7 @@ local function pressMain(kind, duration)
   elseif phase == "running" then
     timer.pause()
   else
-    timer.start(page, kind, duration)
+    timer.start(page, kind, duration, select(2, readPage(page)))
   end
 end
 
@@ -182,11 +202,13 @@ local function build(kind, text)
     })
   end
   local page, mini = editor.getCurrentPage(), config.get("timers.size", "full") == "mini"
+  local total, color = readPage(page)
   local node = dom.div {
     class = mini and "sb-timer sb-timer-mini" or "sb-timer",
     ["data-kind"] = kind,
     ["data-duration"] = tostring(duration),
-    ["data-total"] = totalText(page),
+    ["data-total"] = total,
+    ["data-color"] = color,
     dom.div { class = "sb-timer-ring" },
     dom.div {
       class = "sb-timer-details",
@@ -260,7 +282,7 @@ w.document.body.appendChild(w.sbTimerPill)
 ```space-style
 .sb-timer,
 .sb-timer-pill {
-  --timer-color: var(--everforest-orange, var(--tone-warning));
+  --timer-color: var(--timer-chosen);
   --timer-panel: var(--modal-background-color);
   --timer-quiet: color-mix(in srgb, var(--root-color) 14%, var(--timer-panel));
   font-family: var(--ui-font);
@@ -309,6 +331,11 @@ w.document.body.appendChild(w.sbTimerPill)
   display: block;
   width: 100%;
   height: 100%;
+}
+/* Thick rings reach past the edge of the drawing */
+.sb-timer-ring svg,
+.sb-timer-pill svg {
+  overflow: visible;
 }
 .sb-timer-track,
 .sb-timer-progress {
@@ -379,11 +406,16 @@ w.document.body.appendChild(w.sbTimerPill)
 }
 #sb-main .cm-editor .sb-timer .sb-timer-main {
   --button-color: var(--tone-success);
+}
+#sb-main .cm-editor .sb-timer .sb-timer-stop {
+  --button-color: var(--tone-danger);
+}
+#sb-main .cm-editor .sb-timer :is(.sb-timer-main, .sb-timer-stop) {
   background: color-mix(in srgb, var(--button-color) 22%, var(--timer-panel));
   color: var(--button-color);
 }
 #sb-main .cm-editor .sb-timer[data-phase="running"] .sb-timer-main {
-  --button-color: var(--everforest-orange, var(--tone-warning));
+  --button-color: var(--tone-warning);
 }
 #sb-main .cm-editor .sb-timer[data-phase="ringing"] .sb-timer-main {
   --button-color: var(--tone-danger);
