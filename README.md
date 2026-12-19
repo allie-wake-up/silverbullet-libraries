@@ -57,6 +57,10 @@ npm test        # the tests, some in headless Chromium
 Commit the rebuilt `.plug.js` along with the source. `npm run check:build`
 confirms the committed plugs match a fresh build.
 
+Timers has no build. `npm run test:timers` installs it into a space named
+`testing` and runs its tests there with SilverBullet's `sb` command. Set
+`SB_SPACE` to use another space; the tests create and delete pages under `Spike/`.
+
 # License
 
 Everything in this repository is licensed under the [MIT License](LICENSE),

@@ -8,6 +8,8 @@
     "build:files": "plug-compile Library/allie-wake-up/Files/files.plug.yaml --dist Library/allie-wake-up/Files",
     "build:todos": "plug-compile Library/allie-wake-up/Todos/todos.plug.yaml --dist Library/allie-wake-up/Todos",
     "test": "vitest run --project unit --project browser",
+    "test:timers": "npm run install:timers && sb -s ${SB_SPACE:-testing} lua --file tests/timers/pure.lua && sb -s ${SB_SPACE:-testing} lua --file tests/timers/log.lua",
+    "install:timers": "sb -s ${SB_SPACE:-testing} fs write --overwrite --file Library/allie-wake-up/Timers.md Library/allie-wake-up/Timers.md",
     "test:watch": "vitest --project unit --project browser",
     "perf": "vitest run --config vitest.perf.config.mts",
     "check:build": "npm run build && node scripts/check-build.mjs",

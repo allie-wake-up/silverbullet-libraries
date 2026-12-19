@@ -1,4 +1,4 @@
--- Run with the SilverBullet MCP's lua tool, in a throwaway space with Timers installed. Returns the failures.
+-- Run with npm run test:timers, which uses a throwaway space
 local failures = {}
 local function same(name, got, want)
   if got ~= want then
@@ -47,4 +47,5 @@ same("not paused", timer.paused()["a/b"], nil)
 space.deletePage("Spike/Log")
 space.deletePage("Spike/Bad")
 timer.setPending(keptPending)
-return #failures == 0 and "all passed" or failures
+if #failures > 0 then error(table.concat(failures, "\n")) end
+return "all passed"

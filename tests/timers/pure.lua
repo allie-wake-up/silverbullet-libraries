@@ -1,4 +1,4 @@
--- Run with the SilverBullet MCP's lua tool, in a space with Timers installed. Returns the failures.
+-- Run with npm run test:timers
 local failures = {}
 local function same(name, got, want)
   if got ~= want then
@@ -69,4 +69,5 @@ same("text", (pcall(timer.mergeEntry, "yes", entry)), false)
 same("total of text", timer.totalLogged("yes"), 0)
 same("total skips bad entries", timer.totalLogged { "x", { start = "soon" }, entry }, 1500)
 
-return #failures == 0 and "all passed" or failures
+if #failures > 0 then error(table.concat(failures, "\n")) end
+return "all passed"
