@@ -2,6 +2,7 @@
 name: Repositories/allie-wake-up-dev
 tags: meta/repository
 ---
+
 Libraries by allie-wake-up: a print dialog, a file browser, starred pages, a coding font and the Everforest themes.
 
 ```#meta/library/remote
@@ -16,6 +17,13 @@ name: Files
 author: allie-wake-up
 description: A keyboard-driven file browser in the style of nnn. Move through folders, open, create, rename, delete, select, copy and move pages, documents and folders.
 uri: github:allie-wake-up/silverbullet-libraries@dev/Library/allie-wake-up/Files/PLUG.md
+```
+
+```#meta/library/remote
+name: Todos
+author: allie-wake-up
+description: Todos as pages, with due dates, priorities and repeats. Turn any task into a todo, link to it with a live title, and browse, complete and archive todos.
+uri: github:allie-wake-up/silverbullet-libraries@dev/Library/allie-wake-up/Todos/PLUG.md
 ```
 
 ```#meta/library/remote

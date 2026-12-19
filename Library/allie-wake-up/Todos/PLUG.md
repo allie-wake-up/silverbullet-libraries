@@ -1,0 +1,424 @@
+---
+name: Library/allie-wake-up/Todos/PLUG
+tags: meta/library
+description: Todos as pages, with due dates, priorities and repeats. Turn any task into a todo, link to it with a live title, and browse, complete and archive todos.
+files:
+  - todos.plug.js
+---
+
+**Todos** keeps each todo on its own page, so it has room for notes and can be linked to from anywhere. Use plain tasks for small things, and turn one into a todo when it needs a due date, a repeat or notes.
+
+# Using it
+
+| Command                      | Does                                                                            |
+| ---------------------------- | ------------------------------------------------------------------------------- |
+| `Todo: New`                  | Asks for a title, then creates and opens the todo                               |
+| `Todo: From Task`            | Turns the task under the cursor into a todo and puts a link in its place        |
+| `Todo: Insert Link`          | Picks a todo and inserts a link to it                                           |
+| `Todo: Complete`             | Completes the open todo                                                         |
+| `Todo: Undo Completion`      | Takes back the last completion made on this device                              |
+| `Todo: Rename Page to Title` | Renames the page after a change of title, updating links                        |
+| `Todos: Browse`              | Lists todos by title, in a modal, a sidebar or the bottom panel                 |
+| `Todos: Archive Completed`   | Moves todos completed more than 10 days ago to `Todos/Completed/`, after asking |
+
+A todo is a page tagged `todo`, and its text is the notes:
+
+```yaml
+tags: todo
+title: Water the plants
+completed: false
+due: 2026-12-20T09:00
+priority: high
+repeat: every week
+```
+
+Only `title` and `completed` are required. `due` is a date, or a date and a time. `priority` is `high`, `medium` or `low`. The page shows these as a header; pick **Edit source** in its menu for the YAML.
+
+Todos stay out of the page picker, the space tree and link completion, so they don't crowd your pages. Find them with **Todos: Browse**, or in the page picker's All segment.
+
+**Repeating.** Completing a repeating todo moves `due` to the next date after both today and the current one, and logs the time in `completions`. These phrases work:
+
+- `every day`, `every 2 weeks`, `every month`, `every year`
+- `every week on Mon, Thu`
+- `every month on the 15th`, `every month on the last Fri`
+- any of them with an end: `every week until 2027-03-01`, `every day for 10 times`
+
+**Links.** A link inserted by these commands shows the todo's current title and due date, struck through once it's completed. A note that's already open shows changes when you reopen it. Renaming or moving the page keeps the link working.
+
+# Queries
+
+`templates.todoItem` shows a todo with a working checkbox.
+
+Open todos, soonest first:
+
+```markdown
+${query[[
+  from t = index.pages("todo")
+  where not t.completed and not t.deleted
+  order by t.due or "9999", t.title
+  select templates.todoItem(t)
+]]}
+```
+
+For another list, change the `where` line:
+
+| Todos       | `where`                                                                            |
+| ----------- | ---------------------------------------------------------------------------------- |
+| Overdue     | `not t.completed and not t.deleted and t.due and t.due:sub(1, 10) < date.today()`  |
+| Due today   | `not t.completed and not t.deleted and t.due and t.due:sub(1, 10) == date.today()` |
+| In one list | `not t.completed and not t.deleted and t.list == "Personal"`                       |
+
+`repeat` is a reserved word in Lua: write `t["repeat"]` in a query.
+
+# Settings
+
+In Configuration → **Todos**, or in [[Library/Config]]:
+
+```lua
+config.set("todos.archiveAfterDays", 30)
+config.set("todos.timeZone", "Europe/Amsterdam")
+```
+
+Without a time zone, "today" is the device's.
+
+# Implementation
+
+Todos is a plug, `todos.plug.js`, built from the TypeScript next to this page: `src/names.ts` names pages, `src/repeat.ts` reads repeat phrases and finds the next date, `src/todo.ts` decides what completing, undoing and archiving change, and `src/todos.ts` does it through SilverBullet's syscalls. Build it from the repository root with `npm install` and `npm run build`; `npm test` runs the tests.
+
+The compiled plug includes [ical.js](https://github.com/kewisch/ical.js) (MPL-2.0), which works out repeating dates.
+
+The tag, the settings and everything shown are Space Lua.
+
+```space-lua
+-- boot: true
+-- priority: 10
+config.defineCategory {
+  name = "Todos",
+  description = "The Todos library.",
+  priority = 0,
+}
+
+config.define("todos", {
+  type = "object",
+  properties = {
+    archiveAfterDays = { type = "number", default = 10, ui = { category = "Todos", label = "Archive todos completed more than this many days ago" } },
+    timeZone = { type = "string", default = "", ui = { category = "Todos", label = "Time zone, such as Europe/Amsterdam (empty: the device's)" } },
+  },
+})
+
+tag.define {
+  name = "todo",
+  icon = "circle-check",
+  pageDecoration = { hide = true },
+  schema = {
+    type = "object",
+    properties = {
+      title = schema.string(),
+      completed = schema.boolean(),
+      due = { type = "string", pattern = "^\\d{4}-\\d{2}-\\d{2}(T\\d{2}:\\d{2})?$" },
+      priority = schema.enum {
+        { value = "high", icon = "arrow-up", color = "#d97706" },
+        { value = "medium", icon = "minus", color = "#3b82f6" },
+        { value = "low", icon = "arrow-down", color = "#64748b" },
+      },
+      list = schema.string(),
+      ["repeat"] = schema.string(),
+      completedAt = schema.string(),
+      completions = schema.array("string"),
+      uid = schema.string(),
+    },
+    required = { "title", "completed" },
+  },
+  transform = function(o)
+    if type(o.title) == "string" and o.title ~= "" then
+      o.displayName = o.title
+    end
+    return o
+  end,
+  renderFrontmatter = function(page, ctx)
+    return todos.header(page, ctx)
+  end,
+}
+```
+
+```space-lua
+-- priority: 10
+todos = todos or {}
+
+local dueOf = function(t)
+  return type(t.due) == "string" and (t.due:gsub("T", " ")) or nil
+end
+
+local prioritySchema = function()
+  return schema.property("todo", "priority") or {}
+end
+
+function todos.shortId(uid)
+  if type(uid) ~= "string" then return nil end
+  local plain = uid:gsub("[^%w]", "")
+  return plain:sub(1, 8):lower()
+end
+
+--- The live text of a link to a todo, found by the start of its uid.
+--- @param id string
+function todos.label(id)
+  local t = (query[[
+    from t = index.pages("todo")
+    where todos.shortId(t.uid) == id
+    limit 1
+  ]])[1]
+  if not t then
+    return widget.html(dom.span { class = "sb-todo-missing", dom.text("Missing todo " .. id) })
+  end
+  local due = not t.completed and dueOf(t)
+  return widget.html(dom.span {
+    dom.span { class = t.completed and "sb-todo-completed" or nil, dom.text(t.title or t.name) },
+    due and dom.span { class = "sb-todo-meta", dom.text(" · " .. due) },
+  })
+end
+
+local function checkboxNode(page, completed, readOnly)
+  return dom.input {
+    type = "checkbox",
+    class = "sb-todo-checkbox",
+    ["aria-label"] = "Completed",
+    checked = completed and "checked" or nil,
+    disabled = readOnly and "disabled" or nil,
+    onchange = function()
+      system.invokeFunction("todos.toggleCompleted", page)
+    end,
+  }
+end
+
+local function priorityChip(t)
+  if not t.priority then return nil end
+  local values = prioritySchema().values
+  return widgets.enumChip(t.priority, values and values[t.priority])
+end
+
+--- Renders a todo as a list item with a working checkbox.
+--- @param t todo
+function templates.todoItem(t)
+  local line = "* "
+    .. widget.html(checkboxNode(t.name, t.completed, system.getMode() == "ro"))
+    .. " " .. markdown.link(t)
+  local chip = priorityChip(t)
+  if chip then line = line .. " " .. chip end
+  local meta = {}
+  if dueOf(t) then table.insert(meta, dueOf(t)) end
+  if t.list then table.insert(meta, t.list) end
+  if #meta > 0 then
+    line = line .. " " .. widget.html(dom.span { class = "sb-todo-meta", dom.text(table.concat(meta, " · ")) })
+  end
+  return line .. "\n"
+end
+
+local function field(label, key, input)
+  return dom.label {
+    class = "sb-todo-field",
+    ["data-key"] = key,
+    dom.span { class = "sb-todo-field-label", dom.text(label) },
+    input,
+  }
+end
+
+local function setter(ctx, key, clean)
+  return function(value)
+    if type(value) == "string" then
+      value = string.trim(value)
+      if clean then value = clean(value) end
+    end
+    local ok, err = pcall(function()
+      if value == nil or value == "" then
+        ctx.remove(key)
+      else
+        ctx.set(key, value)
+      end
+    end)
+    if not ok then editor.flashNotification(tostring(err), "error") end
+  end
+end
+
+function todos.header(page, ctx)
+  local v = ctx.values
+  local ok, info = pcall(system.invokeFunction, "todos.headerInfo", page.name, v)
+  if not ok then info = { warnings = {}, nameMatches = true } end
+
+  local warnings = {}
+  for _, warning in ipairs(info.warnings) do
+    table.insert(warnings, dom.div { class = "sb-todo-warning", dom.text(warning) })
+  end
+
+  return widget.htmlBlock(dom.div {
+    class = "sb-todo-header",
+    dom.div {
+      class = "sb-todo-title",
+      ["data-key"] = "title",
+      checkboxNode(page.name, v.completed == true, ctx.readOnly),
+      widgets.textInput {
+        value = v.title,
+        placeholder = "Title",
+        links = false,
+        readOnly = ctx.readOnly,
+        onChange = setter(ctx, "title"),
+      },
+    },
+    dom.div {
+      class = "sb-todo-fields",
+      field("Due", "due", widgets.dateTimeInput {
+        value = v.due,
+        allowDate = true,
+        readOnly = ctx.readOnly,
+        -- The input adds seconds and an offset; a todo's times are local
+        onChange = setter(ctx, "due", function(due) return due:sub(1, 16) end),
+      }),
+      field("Priority", "priority", widgets.selectInput {
+        value = v.priority,
+        options = prioritySchema().enum or {},
+        values = prioritySchema().values,
+        readOnly = ctx.readOnly,
+        onChange = setter(ctx, "priority"),
+      }),
+      field("Repeat", "repeat", widgets.textInput {
+        value = v["repeat"],
+        placeholder = "every week",
+        links = false,
+        readOnly = ctx.readOnly,
+        onChange = setter(ctx, "repeat"),
+      }),
+      v.list and field("List", "list", dom.span { dom.text(v.list) }),
+    },
+    warnings,
+    not info.nameMatches and not ctx.readOnly and dom.button {
+      class = "sb-todo-rename",
+      onclick = function() editor.invokeCommand("Todo: Rename Page to Title") end,
+      dom.text("Rename page to match"),
+    },
+  })
+end
+
+local function allTodos()
+  return query[[
+    from t = index.pages("todo")
+    where not t.deleted
+    order by t.due or "9999", t.title
+  ]]
+end
+
+local row = {
+  primary = function(t) return t.title or t.name end,
+  decorations = function(t)
+    local chips = {}
+    if t.priority then table.insert(chips, { text = t.priority, position = "right" }) end
+    if t.list then table.insert(chips, { text = t.list, position = "right" }) end
+    if dueOf(t) then table.insert(chips, { text = dueOf(t), position = "right" }) end
+    return chips
+  end,
+  icon = function(t) return t.completed and "circle-check" or "circle" end,
+  cssClass = function(t) return t.completed and "sb-todo-completed" or "" end,
+}
+
+view.define {
+  name = "todos.browse",
+  title = "Todos",
+  command = "Todos: Browse",
+  dock = "modal",
+  supportedDocks = { "modal", "lhs", "rhs", "bhs" },
+  placeholder = "Todo",
+  refreshOn = { "index" },
+  source = allTodos,
+  filter = { fields = { title = 1 } },
+  presentation = { mode = "list", row = row },
+  segments = {
+    { label = "Open", default = true, where = function(t) return not t.completed end },
+    { label = "Completed", where = function(t) return t.completed == true end },
+    { label = "All" },
+  },
+  actions = {
+    {
+      icon = "circle-check",
+      label = "Complete or reopen",
+      requireMode = "rw",
+      run = function(t) system.invokeFunction("todos.toggleCompleted", t.name) end,
+    },
+  },
+  onSelect = function(t) editor.navigate(t.name) end,
+}
+
+command.define {
+  name = "Todo: Insert Link",
+  icon = "link",
+  requireMode = "rw",
+  opensInput = true,
+  run = function()
+    local picked = view.pick {
+      title = "Link to a todo",
+      source = allTodos,
+      filter = { fields = { title = 1 } },
+      presentation = { row = row },
+      onSelect = function() end,
+    }
+    if picked then
+      editor.insertAtCursor(system.invokeFunction("todos.linkTo", picked.name))
+    end
+  end,
+}
+
+command.define {
+  name = "Todos: Archive Completed",
+  icon = "archive",
+  requireMode = "rw",
+  run = function()
+    system.invokeFunction("todos.archiveCompleted", query[[
+      from t = index.pages("todo")
+      where t.completed and not t.deleted
+      select { name = t.name, title = t.title, uid = t.uid, completed = t.completed, completedAt = t.completedAt }
+    ]])
+  end,
+}
+```
+
+```space-style
+.sb-todo-header {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.sb-todo-title {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  font-size: 1.3em;
+  font-weight: 600;
+}
+.sb-todo-title > :last-child {
+  flex: 1;
+  min-width: 0;
+}
+.sb-todo-fields {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 20px;
+}
+.sb-todo-field {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+}
+.sb-todo-field-label,
+.sb-todo-meta {
+  color: var(--subtle-color);
+  font-size: 0.9em;
+}
+.sb-todo-completed {
+  color: var(--subtle-color);
+  text-decoration: line-through;
+}
+.sb-todo-warning,
+.sb-todo-missing {
+  color: var(--ui-accent-color, #d97706);
+}
+.sb-todo-rename {
+  align-self: flex-start;
+}
+```
