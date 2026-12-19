@@ -11,6 +11,11 @@ timer = timer or {}
 
 local staleAfter = 180
 
+--- A timer is known by its page, kind and duration, so two alike on one page run as one.
+function timer.isSame(a, b)
+  return a.page == b.page and a.kind == b.kind and a.duration == b.duration
+end
+
 function timer.parseDuration(text)
   if type(text) ~= "string" then return nil end
   local rest, total = text:gsub("%s", ""):lower(), 0

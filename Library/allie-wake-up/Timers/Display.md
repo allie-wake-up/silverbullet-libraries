@@ -37,9 +37,9 @@ local function isReadOnly()
   return system.getMode() == "ro" or editor.getUiOption("forcedROMode") == true
 end
 
-local icons = icon.resolve { "play", "pause", "square", "bell-off", "hourglass", "rotate-cw-clock" }
+local icons = icon.resolve { "play", "pause", "square", "bell-off", "alarm-clock", "rotate-cw-clock" }
 
-local kindIcon = { countdown = icons.hourglass, endless = icons["rotate-cw-clock"] }
+local kindIcon = { countdown = icons["alarm-clock"], endless = icons["rotate-cw-clock"] }
 
 local mainButton = {
   idle = { icon = icons.play, label = "Start" },
@@ -60,12 +60,20 @@ local function showRing(node, fraction)
   progress.style.opacity = fraction > 0 and "1" or "0"
 end
 
-local function phaseOf(page, running, now)
-  if running and running.page == page then return "running", running end
-  local paused = timer.paused()[page]
+local function phaseOf(which, running, now)
+  if running and timer.isSame(running, which) then return "running", running end
+  local paused = timer.paused(which)
   if paused then return "paused", paused end
-  if timer.isRinging(page, now) then return "ringing" end
-  return "idle"
+  return timer.isRinging(which, now) and "ringing" or "idle", which
+end
+
+local function timerOn(node, page)
+  return {
+    page = page,
+    kind = node.getAttribute("data-kind"),
+    duration = tonumber(node.getAttribute("data-duration")),
+    before = 0,
+  }
 end
 
 local function describe(state)
@@ -74,11 +82,6 @@ local function describe(state)
 end
 
 local function show(node, phase, state, now, readOnly)
-  state = state or {
-    kind = node.getAttribute("data-kind"),
-    duration = tonumber(node.getAttribute("data-duration")),
-    before = 0,
-  }
   local time = timer.formatTime(phase == "ringing" and 0 or timer.shownTime(state, now))
   local idleEndless = phase == "idle" and state.kind == "endless"
   showRing(node, phase == "ringing" and 1 or idleEndless and 0 or timer.ringFraction(state, now))
@@ -107,40 +110,66 @@ local function show(node, phase, state, now, readOnly)
     main.title = mainButton[phase].label
     main.setAttribute("aria-label", mainButton[phase].label)
   end
-  if node.getAttribute("data-shown-kind") ~= state.kind then
-    node.setAttribute("data-shown-kind", state.kind)
-    local kind = node.querySelector(".sb-timer-kind")
-    if kind then kind.innerHTML = kindIcon[state.kind] end
-  end
   main.disabled = readOnly and phase ~= "ringing"
   stopButton.disabled = readOnly
   stopButton.hidden = phase == "idle" or phase == "ringing"
 end
 
-local function showPill(running, page, now)
+-- Cards scrolled out of view aren't in the document, so look for one in the text
+local function findCard(which)
+  local text = editor.getText()
+  for at, kind, duration in text:gmatch([=[()timer%.(%a+)%s*%(?%s*["']([^"']+)["']]=]) do
+    if kind == which.kind and timer.parseDuration(duration) == which.duration then return at end
+  end
+end
+
+--- Goes to the running timer's card, or pauses the timer when its card was edited or removed.
+function timer.showRunning()
+  local running = timer.running()
+  if not running then return end
+  if running.page ~= editor.getCurrentPage() then
+    editor.navigate(running.page)
+    return
+  end
+  local at = findCard(running)
+  if not at then
+    timer.pause()
+    return
+  end
+  -- The line above, as the cursor would turn the card into its source
+  local before = editor.getText():sub(1, at - 1)
+  local lineStart = #(before:match("^(.*\n)") or "")
+  editor.moveCursor(math.max(0, lineStart - 1), true)
+end
+
+local function showPill(running, page, now, hasCard)
   local pill = w.sbTimerPill
   if not pill then return end
-  pill.hidden = running == nil or running.page == page
+  pill.hidden = running == nil or hasCard
   if not running then return end
   if not pill.querySelector(".sb-timer-progress") then
     pill.innerHTML = ring .. "<span></span>"
   end
   showRing(pill, timer.ringFraction(running, now))
   pill.querySelector("span").textContent = timer.formatTime(timer.shownTime(running, now))
-  pill.setAttribute("data-shown-kind", running.kind)
+  pill.setAttribute("data-kind", running.kind)
   pill.setAttribute("data-color", running.color or "")
-  pill.title = "Timer on " .. running.page
+  pill.title = running.page ~= page and "Timer on " .. running.page
+    or findCard(running) and "Go to the timer"
+    or "Pause the timer, as its card was changed"
 end
 
 function timer.updateDisplay()
   local page, readOnly = editor.getCurrentPage(), isReadOnly()
   local now, running = os.time(), timer.running()
-  local phase, state = phaseOf(page, running, now)
-  local nodes = w.document.querySelectorAll(".sb-timer")
+  local nodes, hasCard = w.document.querySelectorAll(".sb-timer"), false
   for i = 0, nodes.length - 1 do
-    show(nodes.item(i), phase, state, now, readOnly)
+    local node = nodes.item(i)
+    local phase, state = phaseOf(timerOn(node, page), running, now)
+    show(node, phase, state, now, readOnly)
+    hasCard = hasCard or phase == "running"
   end
-  showPill(running, page, now)
+  showPill(running, page, now, hasCard)
 end
 
 local function readPage(page)
@@ -175,11 +204,10 @@ event.listen {
   end,
 }
 
-local function pressMain(kind, duration)
+local function pressMain(which)
   -- First: browsers only allow sound soon after a click
   timer.unlockSound()
-  local page = editor.getCurrentPage()
-  local phase = phaseOf(page, timer.running(), os.time())
+  local phase = phaseOf(which, timer.running(), os.time())
   if phase == "ringing" then
     timer.dismiss()
   elseif isReadOnly() then
@@ -187,7 +215,7 @@ local function pressMain(kind, duration)
   elseif phase == "running" then
     timer.pause()
   else
-    timer.start(page, kind, duration, select(2, readPage(page)))
+    timer.start(which, select(2, readPage(which.page)))
   end
 end
 
@@ -201,7 +229,8 @@ local function build(kind, text)
   end
   local page, mini = editor.getCurrentPage(), config.get("timers.size", "full") == "mini"
   local total, color = readPage(page)
-  local node = dom.div {
+  local node
+  node = dom.div {
     class = mini and "sb-timer sb-timer-mini" or "sb-timer",
     ["data-kind"] = kind,
     ["data-duration"] = tostring(duration),
@@ -217,23 +246,24 @@ local function build(kind, text)
       },
       dom.div {
         class = "sb-timer-buttons",
-        dom.button { class = "sb-timer-main", onclick = function() pressMain(kind, duration) end },
+        dom.button { class = "sb-timer-main", onclick = function() pressMain(timerOn(node, editor.getCurrentPage())) end },
         dom.button {
           class = "sb-timer-stop",
           title = "Stop",
           ["aria-label"] = "Stop",
           onclick = function()
-            if not isReadOnly() then timer.stop(editor.getCurrentPage()) end
+            if not isReadOnly() then timer.stop(timerOn(node, editor.getCurrentPage())) end
           end,
         },
       },
     },
   }
   node.querySelector(".sb-timer-ring").innerHTML = ring
-    .. (mini and '<span class="sb-timer-kind"></span>' or '<span class="sb-timer-time"></span>')
+    .. (mini and '<span class="sb-timer-kind">' .. kindIcon[kind] .. "</span>" or '<span class="sb-timer-time"></span>')
   node.querySelector(".sb-timer-stop").innerHTML = icons.square
   local now = os.time()
-  local phase, state = phaseOf(page, timer.running(), now)
+  local phase, state = phaseOf(timerOn(node, page), timer.running(), now)
+  if phase == "running" and w.sbTimerPill then w.sbTimerPill.hidden = true end
   show(node, phase, state, now, isReadOnly())
   return widget.htmlBlock(node)
 end
@@ -248,7 +278,7 @@ function timer.endless(duration) return build("endless", duration) end
 
 slashCommand.define {
   name = "timer",
-  icon = "hourglass",
+  icon = "alarm-clock",
   description = "Insert a countdown timer",
   run = function() editor.insertAtCursor('${timer.countdown("25m|^|")}', false, true) end,
 }
@@ -271,10 +301,7 @@ if w.sbTimerPill then w.sbTimerPill.remove() end
 w.sbTimerPill = dom.button {
   class = "sb-timer-pill",
   hidden = "hidden",
-  onclick = function()
-    local running = timer.running()
-    if running then editor.navigate(running.page) end
-  end,
+  onclick = function() timer.showRunning() end,
 }
 w.document.body.appendChild(w.sbTimerPill)
 ```
@@ -289,8 +316,8 @@ w.document.body.appendChild(w.sbTimerPill)
   font-variant-numeric: tabular-nums;
   color: var(--root-color);
 }
-.sb-timer[data-shown-kind="endless"][data-color=""],
-.sb-timer-pill[data-shown-kind="endless"][data-color=""] {
+.sb-timer[data-kind="endless"][data-color=""],
+.sb-timer-pill[data-kind="endless"][data-color=""] {
   --timer-color: var(--tone-success);
 }
 .sb-timer[data-phase="paused"] {

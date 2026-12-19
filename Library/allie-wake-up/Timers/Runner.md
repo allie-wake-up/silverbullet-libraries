@@ -20,11 +20,7 @@ end
 local function keepPlace(state, now)
   local closed = timer.endTime(state, now, owns(state)) < now
   if not closed and (state.kind == "endless" or timer.shownTime(state, now) > 0) then
-    timer.setPaused(state.page, {
-      kind = state.kind,
-      duration = state.duration,
-      before = timer.elapsed(state, now),
-    })
+    timer.setPaused(state, timer.elapsed(state, now))
   end
 end
 
@@ -32,22 +28,25 @@ local function recordUntil(state, now)
   timer.record(state.page, state.start, timer.endTime(state, now, owns(state)))
 end
 
-function timer.start(page, kind, duration, color)
+--- @param which table the timer's page, kind and duration
+--- @param color? string
+function timer.start(which, color)
   local now, previous = os.time(), timer.running()
-  if previous and previous.page == page then return end
-  local resumed = timer.paused()[page] or { kind = kind, duration = duration, before = 0 }
+  if previous and timer.isSame(previous, which) then return end
+  local resumed = timer.paused(which)
+  local before = resumed and resumed.before or 0
   if previous then keepPlace(previous, now) end
-  timer.setPaused(page, nil)
+  timer.setPaused(which, nil)
   timer.setRunning {
-    page = page,
+    page = which.page,
     color = color,
-    kind = resumed.kind,
-    duration = resumed.duration,
-    before = resumed.before,
+    kind = which.kind,
+    duration = which.duration,
+    before = before,
     start = now,
     lastSeen = now,
     window = timer.windowId(),
-    chimed = resumed.before // resumed.duration,
+    chimed = before // which.duration,
   }
   timer.updateDisplay()
   if previous then recordUntil(previous, now) end
@@ -62,18 +61,19 @@ function timer.pause()
   recordUntil(state, now)
 end
 
-function timer.stop(page)
+--- @param which table the timer's page, kind and duration
+function timer.stop(which)
   local now, state = os.time(), timer.running()
-  timer.setPaused(page, nil)
-  local running = state and state.page == page
+  timer.setPaused(which, nil)
+  local running = state and timer.isSame(state, which)
   if running then timer.setRunning(nil) end
   timer.updateDisplay()
   if running then recordUntil(state, now) end
 end
 
-function timer.isRinging(page, now)
+function timer.isRinging(which, now)
   local finished = timer.finished
-  return finished ~= nil and finished.page == page and now - finished.at < timer.ringSeconds
+  return finished ~= nil and timer.isSame(finished, which) and now - finished.at < timer.ringSeconds
 end
 
 -- SilverBullet has no call for closing a notification
@@ -95,7 +95,7 @@ end
 
 local function finish(state, now)
   timer.setRunning(nil)
-  timer.finished = { page = state.page, at = now }
+  timer.finished = { page = state.page, kind = state.kind, duration = state.duration, at = now }
   timer.ring()
   editor.flashNotification("Time's up: " .. state.page, "info", {
     timeout = 0,
@@ -167,11 +167,11 @@ function timer.renamed(from, to)
     running.page = to
     timer.setRunning(running)
   end
-  local paused = timer.paused()[from]
-  if paused then
-    timer.setPaused(from, nil)
-    timer.setPaused(to, paused)
+  local paused = timer.allPaused()
+  for _, state in ipairs(paused) do
+    if state.page == from then state.page = to end
   end
+  timer.setAllPaused(paused)
   local entries = timer.pending()
   for _, entry in ipairs(entries) do
     if entry.page == from then entry.page = to end

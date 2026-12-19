@@ -35,7 +35,7 @@ if not w.sbTimerWindow then
     id = tostring(w.Math.random())
     w.sessionStorage.setItem(prefix .. "window", id)
     -- A reopened tab gets its old sessionStorage back
-    w.sessionStorage.removeItem(prefix .. "paused")
+    w.sessionStorage.removeItem(prefix .. "pausedTimers")
   end
   w.sbTimerWindow = id
 end
@@ -45,11 +45,24 @@ function timer.windowId() return w.sbTimerWindow end
 function timer.running() return load(w.localStorage, "running") end
 function timer.setRunning(state) save(w.localStorage, "running", state) end
 
-function timer.paused() return load(w.sessionStorage, "paused") or {} end
-function timer.setPaused(page, state)
-  local paused = timer.paused()
-  paused[page] = state
-  save(w.sessionStorage, "paused", paused)
+function timer.allPaused() return load(w.sessionStorage, "pausedTimers") or {} end
+function timer.setAllPaused(states) save(w.sessionStorage, "pausedTimers", states) end
+
+function timer.paused(which)
+  for _, state in ipairs(timer.allPaused()) do
+    if timer.isSame(state, which) then return state end
+  end
+end
+
+function timer.setPaused(which, before)
+  local states = {}
+  for _, state in ipairs(timer.allPaused()) do
+    if not timer.isSame(state, which) then table.insert(states, state) end
+  end
+  if before then
+    table.insert(states, { page = which.page, kind = which.kind, duration = which.duration, before = before })
+  end
+  timer.setAllPaused(states)
 end
 
 function timer.pending() return load(w.localStorage, "pending") or {} end

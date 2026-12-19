@@ -24,7 +24,9 @@ files:
 
 Change the duration in the text: `90s`, `25m` and `1h30m` all work.
 
-**Pause** keeps your place and **Stop** resets the timer. A page has one timer, and only one timer runs at a time: starting another pauses the first. On other pages, a button in the corner shows the running timer and takes you back to it.
+**Pause** keeps your place and **Stop** resets the timer. Only one timer runs at a time: starting another pauses the first. When the running timer is out of view, a button in the corner shows it and takes you back to it.
+
+A page can have several timers, as long as they differ in kind or length: two alike run as one. If you change a timer's length while it runs, it keeps running in the corner, and clicking it there pauses it.
 
 Closing SilverBullet stops the timer. Its log entry appears about 15 seconds after you next open SilverBullet. Reloading doesn't stop it.
 
