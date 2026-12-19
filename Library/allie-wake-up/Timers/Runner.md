@@ -70,12 +70,35 @@ function timer.stop(page)
   if running then recordUntil(state, now) end
 end
 
+function timer.isRinging(page, now)
+  local finished = timer.finished
+  return finished ~= nil and finished.page == page and now - finished.at < timer.ringSeconds
+end
+
+-- SilverBullet has no call for closing a notification
+local function closeNotification(text)
+  local messages = js.window.document.querySelectorAll(".sb-notification-message")
+  for i = 0, messages.length - 1 do
+    local message = messages.item(i)
+    local close = message.textContent == text and message.parentElement.querySelector(".sb-notification-dismiss")
+    if close then close.click() end
+  end
+end
+
+function timer.dismiss()
+  if timer.finished then closeNotification("Time's up: " .. timer.finished.page) end
+  timer.finished = nil
+  timer.silence()
+  timer.updateDisplay()
+end
+
 local function finish(state, now)
   timer.setRunning(nil)
+  timer.finished = { page = state.page, at = now }
   timer.ring()
   editor.flashNotification("Time's up: " .. state.page, "info", {
     timeout = 0,
-    actions = { { name = "Dismiss", run = function() timer.silence() end } },
+    actions = { { name = "Dismiss", run = function() timer.dismiss() end } },
   })
   recordUntil(state, now)
 end

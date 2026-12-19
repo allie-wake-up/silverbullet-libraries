@@ -35,6 +35,21 @@ function timer.formatTime(seconds)
   return string.format("%d:%02d", minutes, seconds % 60)
 end
 
+function timer.describeDuration(seconds)
+  local hours, minutes, rest = seconds // 3600, seconds % 3600 // 60, seconds % 60
+  local parts = {}
+  for _, unit in ipairs { { hours, "h", "hour" }, { minutes, "min", "minute" }, { rest, "s", "second" } } do
+    if unit[1] > 0 then table.insert(parts, unit) end
+  end
+  if #parts == 1 then
+    local count, name = parts[1][1], parts[1][3]
+    return count .. " " .. name .. (count == 1 and "" or "s")
+  end
+  local words = {}
+  for _, unit in ipairs(parts) do table.insert(words, unit[1] .. " " .. unit[2]) end
+  return table.concat(words, " ")
+end
+
 function timer.elapsed(state, now)
   if not state.start then return state.before end
   return state.before + math.max(0, now - state.start)
@@ -49,6 +64,18 @@ function timer.shownTime(state, now)
   local elapsed = timer.elapsed(state, now)
   if state.kind == "countdown" then return math.max(0, state.duration - elapsed) end
   return elapsed
+end
+
+--- How much of the ring is drawn, from 0 to 1.
+--- @param state table
+--- @param now number
+function timer.ringFraction(state, now)
+  if state.kind == "countdown" then return timer.shownTime(state, now) / state.duration end
+  return timer.elapsed(state, now) % state.duration / state.duration
+end
+
+function timer.nextChime(state, now)
+  return state.duration - timer.elapsed(state, now) % state.duration
 end
 
 function timer.chimesDue(state, now)

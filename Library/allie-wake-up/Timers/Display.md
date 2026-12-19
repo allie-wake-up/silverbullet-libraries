@@ -18,37 +18,104 @@ local function isReadOnly()
   return system.getMode() == "ro" or editor.getUiOption("forcedROMode") == true
 end
 
-local function showState(node, state, isRunning, now, readOnly)
-  local main = node.querySelector(".sb-timer-main")
-  local stop = node.querySelector(".sb-timer-stop")
-  local total = node.querySelector(".sb-timer-total")
-  node.querySelector(".sb-timer-time").textContent = state
-    and timer.formatTime(timer.shownTime(state, now))
-    or node.getAttribute("data-idle")
-  main.textContent = isRunning and "Pause" or state and "Resume" or "Start"
-  main.disabled = readOnly
-  stop.disabled = readOnly
-  stop.hidden = state == nil
-  total.hidden = state ~= nil or total.textContent == ""
+local function icon(shape)
+  return '<svg viewBox="0 0 24 24" aria-hidden="true">' .. shape .. "</svg>"
+end
+local play = icon '<path d="M7 4.5v15l12-7.5z" fill="currentColor"/>'
+local pause = icon '<path d="M8 5v14M16 5v14" stroke="currentColor" stroke-width="3.5" stroke-linecap="round"/>'
+local stop = icon '<rect x="6" y="6" width="12" height="12" rx="2" fill="currentColor"/>'
+local mute = icon '<path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15zM10 20.5h4M4 4l16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>'
+
+local mainButton = {
+  idle = { icon = play, label = "Start" },
+  running = { icon = pause, label = "Pause" },
+  paused = { icon = play, label = "Resume" },
+  ringing = { icon = mute, label = "Dismiss the alarm" },
+}
+
+-- This radius makes the circumference 100, so a dash is a percentage
+local ring = '<svg viewBox="1 1 34 34" aria-hidden="true">'
+  .. '<circle class="sb-timer-track" cx="18" cy="18" r="15.9155"/>'
+  .. '<circle class="sb-timer-progress" cx="18" cy="18" r="15.9155"/></svg>'
+
+local function showRing(node, fraction)
+  local progress = node.querySelector(".sb-timer-progress")
+  progress.setAttribute("stroke-dasharray", string.format("%.2f 100", fraction * 100))
+  -- Round ends would leave a dot
+  progress.style.opacity = fraction > 0 and "1" or "0"
+end
+
+local function phaseOf(page, running, now)
+  if running and running.page == page then return "running", running end
+  local paused = timer.paused()[page]
+  if paused then return "paused", paused end
+  if timer.isRinging(page, now) then return "ringing" end
+  return "idle"
+end
+
+local function describe(state)
+  local text = timer.describeDuration(state.duration)
+  return state.kind == "endless" and "Every " .. text:gsub("^1 (%a+)$", "%1") or text
+end
+
+local function show(node, phase, state, now, readOnly)
+  state = state or {
+    kind = node.getAttribute("data-kind"),
+    duration = tonumber(node.getAttribute("data-duration")),
+    before = 0,
+  }
+  local time = timer.formatTime(phase == "ringing" and 0 or timer.shownTime(state, now))
+  local idleEndless = phase == "idle" and state.kind == "endless"
+  showRing(node, phase == "ringing" and 1 or idleEndless and 0 or timer.ringFraction(state, now))
+
+  local timeNode = node.querySelector(".sb-timer-time")
+  timeNode.textContent = time
+  timeNode.classList.toggle("sb-timer-long", #time > 5)
+
+  local heading = node.querySelector(".sb-timer-heading")
+  heading.textContent = phase == "paused" and "Paused" or phase == "ringing" and "Time's up" or describe(state)
+  heading.setAttribute("data-widest", describe(state))
+  node.querySelector(".sb-timer-note").textContent = phase == "running" and state.kind == "endless"
+    and "Chimes in " .. timer.formatTime(timer.nextChime(state, now))
+    or node.getAttribute("data-total")
+
+  local main, stopButton = node.querySelector(".sb-timer-main"), node.querySelector(".sb-timer-stop")
+  -- Replacing the icon every second could swallow a click
+  if node.getAttribute("data-phase") ~= phase then
+    node.setAttribute("data-phase", phase)
+    main.innerHTML = mainButton[phase].icon
+    main.title = mainButton[phase].label
+    main.setAttribute("aria-label", mainButton[phase].label)
+  end
+  node.setAttribute("data-shown-kind", state.kind)
+  main.disabled = readOnly and phase ~= "ringing"
+  stopButton.disabled = readOnly
+  stopButton.hidden = phase == "idle" or phase == "ringing"
+end
+
+local function showPill(running, page, now)
+  local pill = w.sbTimerPill
+  if not pill then return end
+  pill.hidden = running == nil or running.page == page
+  if not running then return end
+  if not pill.querySelector(".sb-timer-progress") then
+    pill.innerHTML = ring .. "<span></span>"
+  end
+  showRing(pill, timer.ringFraction(running, now))
+  pill.querySelector("span").textContent = timer.formatTime(timer.shownTime(running, now))
+  pill.setAttribute("data-shown-kind", running.kind)
+  pill.title = "Timer on " .. running.page
 end
 
 function timer.updateDisplay()
   local page, readOnly = editor.getCurrentPage(), isReadOnly()
   local now, running = os.time(), timer.running()
-  local isRunning = running ~= nil and running.page == page
-  local state = isRunning and running or timer.paused()[page]
+  local phase, state = phaseOf(page, running, now)
   local nodes = w.document.querySelectorAll(".sb-timer")
   for i = 0, nodes.length - 1 do
-    showState(nodes.item(i), state, isRunning, now, readOnly)
+    show(nodes.item(i), phase, state, now, readOnly)
   end
-  local pill = w.sbTimerPill
-  if pill then
-    pill.hidden = running == nil or isRunning
-    if running then
-      pill.textContent = timer.formatTime(timer.shownTime(running, now))
-      pill.title = "Timer on " .. running.page
-    end
-  end
+  showPill(running, page, now)
 end
 
 local function totalText(page)
@@ -59,9 +126,25 @@ end
 
 function timer.showTotals()
   local text = totalText(editor.getCurrentPage())
-  local nodes = w.document.querySelectorAll(".sb-timer-total")
-  for i = 0, nodes.length - 1 do nodes.item(i).textContent = text end
+  local nodes = w.document.querySelectorAll(".sb-timer")
+  for i = 0, nodes.length - 1 do nodes.item(i).setAttribute("data-total", text) end
   timer.updateDisplay()
+end
+
+local function pressMain(kind, duration)
+  -- First: browsers only allow sound soon after a click
+  timer.unlockSound()
+  local page = editor.getCurrentPage()
+  local phase = phaseOf(page, timer.running(), os.time())
+  if phase == "ringing" then
+    timer.dismiss()
+  elseif isReadOnly() then
+    return
+  elseif phase == "running" then
+    timer.pause()
+  else
+    timer.start(page, kind, duration)
+  end
 end
 
 local function build(kind, text)
@@ -73,39 +156,36 @@ local function build(kind, text)
     })
   end
   local page = editor.getCurrentPage()
-  local idle = (kind == "endless" and "every " or "") .. timer.formatTime(duration)
-  local node = dom.span {
+  local node = dom.div {
     class = "sb-timer",
-    ["data-idle"] = idle,
-    dom.span { class = "sb-timer-time", dom.text(idle) },
-    dom.button {
-      class = "sb-timer-main",
-      onclick = function()
-        -- First: browsers only allow sound soon after a click
-        timer.unlockSound()
-        if isReadOnly() then return end
-        local here, running = editor.getCurrentPage(), timer.running()
-        if running and running.page == here then
-          timer.pause()
-        else
-          timer.start(here, kind, duration)
-        end
-      end,
-      dom.text("Start"),
+    ["data-kind"] = kind,
+    ["data-duration"] = tostring(duration),
+    ["data-total"] = totalText(page),
+    dom.div { class = "sb-timer-ring" },
+    dom.div {
+      class = "sb-timer-details",
+      dom.div { class = "sb-timer-heading" },
+      dom.div { class = "sb-timer-note" },
+      dom.div {
+        class = "sb-timer-buttons",
+        dom.button { class = "sb-timer-main", onclick = function() pressMain(kind, duration) end },
+        dom.button {
+          class = "sb-timer-stop",
+          title = "Stop",
+          ["aria-label"] = "Stop",
+          onclick = function()
+            if not isReadOnly() then timer.stop(editor.getCurrentPage()) end
+          end,
+        },
+      },
     },
-    dom.button {
-      class = "sb-timer-stop",
-      onclick = function()
-        if not isReadOnly() then timer.stop(editor.getCurrentPage()) end
-      end,
-      dom.text("Stop"),
-    },
-    dom.span { class = "sb-timer-total", dom.text(totalText(page)) },
   }
-  local now, running = os.time(), timer.running()
-  local isRunning = running ~= nil and running.page == page
-  showState(node, isRunning and running or timer.paused()[page], isRunning, now, isReadOnly())
-  return widget.html(node)
+  node.querySelector(".sb-timer-ring").innerHTML = ring .. '<span class="sb-timer-time"></span>'
+  node.querySelector(".sb-timer-stop").innerHTML = stop
+  local now = os.time()
+  local phase, state = phaseOf(page, timer.running(), now)
+  show(node, phase, state, now, isReadOnly())
+  return widget.htmlBlock(node)
 end
 
 --- A timer that counts down, then rings.
@@ -148,41 +228,150 @@ w.document.body.appendChild(w.sbTimerPill)
 ```
 
 ```space-style
-.sb-timer {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
+.sb-timer,
+.sb-timer-pill {
+  --timer-color: var(--everforest-orange, var(--tone-warning));
+  --timer-panel: var(--modal-background-color);
+  --timer-quiet: color-mix(in srgb, var(--root-color) 14%, var(--timer-panel));
+  font-family: var(--ui-font);
+  font-variant-numeric: tabular-nums;
+  color: var(--root-color);
+}
+.sb-timer[data-shown-kind="endless"],
+.sb-timer-pill[data-shown-kind="endless"] {
+  --timer-color: var(--tone-success);
+}
+.sb-timer[data-phase="paused"] {
+  --timer-color: var(--subtle-color);
+}
+.sb-timer[data-phase="ringing"] {
+  --timer-color: var(--tone-danger);
 }
 .sb-timer [hidden],
 .sb-timer-pill[hidden] {
   display: none;
 }
-.sb-timer,
-.sb-timer-pill {
-  font-family: var(--ui-font);
-  font-variant-numeric: tabular-nums;
+.sb-timer {
+  --timer-ring: 188px;
+  --timer-button: 60px;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: 28px;
+  width: fit-content;
+  max-width: 100%;
+  margin: 8px auto;
+  padding: 22px 32px 22px 22px;
+  border-radius: 28px;
+  background: var(--timer-panel);
+  line-height: 1.3;
+}
+#sb-main .cm-editor .sb-lua-directive-block:has(.sb-timer) {
+  border-color: transparent;
+}
+.sb-timer-ring {
+  position: relative;
+  flex: none;
+  width: var(--timer-ring);
+  height: var(--timer-ring);
+}
+.sb-timer-ring svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.sb-timer-track,
+.sb-timer-progress {
+  fill: none;
+  stroke: var(--timer-quiet);
+  stroke-width: 1.7;
+}
+.sb-timer-progress {
+  stroke: var(--timer-color);
+  stroke-linecap: round;
+  transform: rotate(-90deg);
+  transform-origin: 18px 18px;
+}
+.sb-timer-time {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: calc(var(--timer-ring) * 0.245);
+  font-weight: 300;
+  letter-spacing: -0.02em;
+}
+.sb-timer-time.sb-timer-long {
+  font-size: calc(var(--timer-ring) * 0.175);
+}
+.sb-timer-heading {
+  font-size: 20px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+/* Keeps the card the same width when the heading changes to Paused */
+.sb-timer-heading::after {
+  content: attr(data-widest);
+  display: block;
+  height: 0;
+  overflow: hidden;
+  visibility: hidden;
+}
+.sb-timer-note {
+  min-height: 1.3em;
+  color: var(--subtle-color);
+  font-size: 15px;
+  white-space: nowrap;
+}
+.sb-timer-buttons {
+  display: flex;
+  gap: 12px;
+  min-width: calc(var(--timer-button) * 2 + 12px);
+  margin-top: 16px;
 }
 #sb-main .cm-editor .sb-timer button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--timer-button);
+  height: var(--timer-button);
   margin: 0;
-  padding: 1px 10px;
-  border: 1px solid var(--ui-accent-color);
-  border-radius: 999px;
-  background: transparent;
-  color: inherit;
-  font: inherit;
-  font-size: 0.85em;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: var(--timer-quiet);
+  color: var(--root-color);
   cursor: pointer;
+}
+#sb-main .cm-editor .sb-timer button[hidden] {
+  display: none;
+}
+#sb-main .cm-editor .sb-timer .sb-timer-main {
+  --button-color: var(--tone-success);
+  background: color-mix(in srgb, var(--button-color) 22%, var(--timer-panel));
+  color: var(--button-color);
+}
+#sb-main .cm-editor .sb-timer[data-phase="running"] .sb-timer-main {
+  --button-color: var(--everforest-orange, var(--tone-warning));
+}
+#sb-main .cm-editor .sb-timer[data-phase="ringing"] .sb-timer-main {
+  --button-color: var(--tone-danger);
+}
+#sb-main .cm-editor .sb-timer button:hover:not(:disabled) {
+  filter: brightness(1.1);
+}
+#sb-main .cm-editor .sb-timer button:focus-visible {
+  outline: 2px solid var(--root-color);
+  outline-offset: 3px;
 }
 #sb-main .cm-editor .sb-timer button:disabled {
   opacity: 0.5;
   cursor: default;
 }
-.sb-timer-time {
-  font-weight: 600;
-}
-.sb-timer-total {
-  color: var(--subtle-color);
-  font-size: 0.9em;
+.sb-timer button svg {
+  width: 43%;
+  height: 43%;
 }
 .sb-timer-error {
   color: var(--tone-danger);
@@ -192,12 +381,36 @@ w.document.body.appendChild(w.sbTimerPill)
   right: 16px;
   bottom: calc(40px + env(safe-area-inset-bottom));
   z-index: 50;
-  padding: 6px 14px;
-  border: 1px solid var(--ui-accent-color);
-  border-radius: 999px;
-  background: var(--root-background-color);
-  color: var(--root-color);
-  font-size: 1rem;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 44px;
+  padding: 0 18px 0 12px;
+  border: none;
+  border-radius: 22px;
+  background: var(--timer-panel);
+  box-shadow: 0 2px 10px rgb(0 0 0 / 25%);
+  font-size: 17px;
+  font-weight: 500;
   cursor: pointer;
+}
+.sb-timer-pill svg {
+  width: 24px;
+  height: 24px;
+}
+.sb-timer-pill .sb-timer-track,
+.sb-timer-pill .sb-timer-progress {
+  stroke-width: 4;
+}
+@media (max-width: 480px) {
+  .sb-timer {
+    --timer-ring: 132px;
+    --timer-button: 48px;
+    gap: 18px;
+    padding: 16px 20px 16px 16px;
+  }
+  .sb-timer-heading {
+    font-size: 17px;
+  }
 }
 ```

@@ -7,6 +7,8 @@ local function same(name, got, want)
 end
 local nine = os.time { year = 2026, month = 12, day = 19, hour = 9, min = 0, sec = 0 }
 local keptPending = timer.pending()
+local flashNotification = editor.flashNotification
+editor.flashNotification = function() end
 timer.setPending({})
 
 space.writePage("Spike/Log", "---\nfoo: bar\n---\nBody\n")
@@ -47,5 +49,6 @@ same("not paused", timer.paused()["a/b"], nil)
 space.deletePage("Spike/Log")
 space.deletePage("Spike/Bad")
 timer.setPending(keptPending)
+editor.flashNotification = flashNotification
 if #failures > 0 then error(table.concat(failures, "\n")) end
 return "all passed"

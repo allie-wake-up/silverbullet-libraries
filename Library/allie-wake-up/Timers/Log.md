@@ -80,9 +80,32 @@ function timer.readLog(page)
   return index.extractFrontmatter(text).frontmatter.timeLog
 end
 
+local function frontmatterEnd(text)
+  local range = index.extractFrontmatter(text).frontmatter.range
+  return range and range[2] or 0
+end
+
+-- A cursor left inside new frontmatter would open it as YAML
+local function keepCursorOutOfFrontmatter(update)
+  local text, cursor = editor.getText(), editor.getCursor()
+  local wasOutside = cursor >= frontmatterEnd(text)
+  update()
+  local updated = editor.getText()
+  if wasOutside and editor.getCursor() < frontmatterEnd(updated) then
+    editor.moveCursor(cursor + #updated - #text)
+  end
+end
+
 local function write(entry)
   local log = timer.mergeEntry(timer.readLog(entry.page), { start = entry.start, ["end"] = entry["end"] })
-  object.update({ page = entry.page, ref = entry.page, tag = "page", name = entry.page }, { timeLog = log })
+  local function update()
+    object.update({ page = entry.page, ref = entry.page, tag = "page", name = entry.page }, { timeLog = log })
+  end
+  if editor.getCurrentPage() == entry.page then
+    keepCursorOutOfFrontmatter(update)
+  else
+    update()
+  end
 end
 
 local function forget(done)

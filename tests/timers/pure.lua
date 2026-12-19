@@ -19,6 +19,11 @@ same("short time", timer.formatTime(65), "1:05")
 same("long time", timer.formatTime(3723), "1:02:03")
 same("zero", timer.formatTime(0), "0:00")
 
+same("one unit", timer.describeDuration(1500), "25 minutes")
+same("singular", timer.describeDuration(3600), "1 hour")
+same("two units", timer.describeDuration(5400), "1 h 30 min")
+same("seconds in words", timer.describeDuration(90), "1 min 30 s")
+
 local countdown = { kind = "countdown", duration = 100, before = 40, start = 1000, lastSeen = 1000 }
 same("elapsed", timer.elapsed(countdown, 1010), 50)
 same("clock set back", timer.elapsed(countdown, 990), 40)
@@ -34,6 +39,11 @@ same("elapsed shown", timer.shownTime(endless, 1010), 60)
 same("before a chime", timer.chimesDue(endless, 1009), 0)
 same("at a chime", timer.chimesDue(endless, 1010), 1)
 same("after sleep", timer.chimesDue(endless, 1200), 4)
+
+same("countdown ring", timer.ringFraction(countdown, 1010), 0.5)
+same("finished ring", timer.ringFraction(countdown, 2000), 0)
+same("endless ring", timer.ringFraction(endless, 1025), 0.25)
+same("next chime", timer.nextChime(endless, 1025), 45)
 
 same("ends now", timer.endTime(endless, 1010, true), 1010)
 same("owner ignores last seen", timer.endTime(endless, 5000, true), 5000)

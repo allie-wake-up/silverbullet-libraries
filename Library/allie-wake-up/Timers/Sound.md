@@ -9,9 +9,10 @@ Part of [[Library/allie-wake-up/Timers]].
 -- priority: 15
 timer = timer or {}
 
+timer.ringSeconds = 60
+
 local w = js.window
 local volume = 0.2
-local ringSeconds = 60
 local ringWanted = false
 
 -- Lua would wait for resume(), which never finishes while the browser blocks sound
@@ -62,9 +63,9 @@ function timer.ring()
   whenAudible(function(context)
     if not ringWanted then return end
     local at = context.currentTime
-    local oscillator, gain = tone(context, 880, ringSeconds)
+    local oscillator, gain = tone(context, 880, timer.ringSeconds)
     w.sbTimerRing = oscillator
-    for second = 0, ringSeconds - 1 do
+    for second = 0, timer.ringSeconds - 1 do
       for _, beep in ipairs { 0, 0.3 } do
         gain.setValueAtTime(volume, at + second + beep)
         gain.setValueAtTime(0, at + second + beep + 0.15)
