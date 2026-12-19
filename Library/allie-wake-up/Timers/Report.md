@@ -10,6 +10,7 @@ Part of [[Library/allie-wake-up/Timers]].
 timer = timer or {}
 
 local defaultDays = 14
+local colorCount = 7
 
 local function formatSpent(seconds)
   if seconds < 60 then return seconds .. " s" end
@@ -52,6 +53,46 @@ local function pageLink(page)
   }
 end
 
+local function firstStart(log)
+  local first
+  for _, entry in ipairs(type(log) == "table" and log or {}) do
+    local start = type(entry) == "table" and entry.start
+    if type(start) == "string" and (not first or start < first) then first = start end
+  end
+  return first or ""
+end
+
+-- In the order pages were first timed, so a page keeps its color as others are added
+local function pageNumbers()
+  local pages = {}
+  for _, page in ipairs(query[[from p = index.pages() where p.timeLog]]) do
+    table.insert(pages, { name = page.name, first = firstStart(page.timeLog) })
+  end
+  table.sort(pages, function(a, b)
+    if a.first == b.first then return a.name < b.name end
+    return a.first < b.first
+  end)
+  local numbers = {}
+  for i, page in ipairs(pages) do numbers[page.name] = i end
+  return numbers
+end
+
+local function colorOf(number)
+  return (number - 1) % colorCount + 1
+end
+
+-- Colors repeat after the seventh page: where two meet, the later page takes a free one
+local function colorRows(rows)
+  local byNumber, taken = {}, {}
+  for _, row in ipairs(rows) do table.insert(byNumber, row) end
+  table.sort(byNumber, function(a, b) return a.number < b.number end)
+  for i, row in ipairs(byNumber) do
+    row.color = colorOf(row.number)
+    while i <= colorCount and taken[row.color] do row.color = row.color % colorCount + 1 end
+    taken[row.color] = true
+  end
+end
+
 local function report(title, rows, empty, footnote)
   local total, most = 0, 1
   for _, row in ipairs(rows) do
@@ -65,7 +106,7 @@ local function report(title, rows, empty, footnote)
       dom.div { class = "sb-timer-label", row.label },
       dom.div {
         class = "sb-timer-bar",
-        dom.div { style = string.format("width: %.1f%%", row.seconds / most * 100) },
+        dom.div { ["data-color"] = tostring(row.color), style = string.format("width: %.1f%%", row.seconds / most * 100) },
       },
       dom.div { class = "sb-timer-spent", dom.text(formatSpent(row.seconds)) },
     })
@@ -90,9 +131,9 @@ function timer.byDay(page, days)
   page, days = page or editor.getCurrentPage(), days or defaultDays
   local found = (query[[from p = index.pages() where p.name == page limit 1]])[1]
   if not found then return problem("Timers: there is no page named " .. tostring(page)) end
-  local rows = {}
+  local rows, color = {}, colorOf(pageNumbers()[page] or 1)
   for day, seconds in pairs(timer.secondsByDay(found.timeLog)) do
-    table.insert(rows, { day = day, seconds = seconds, label = dom.text(formatDay(day)) })
+    table.insert(rows, { day = day, seconds = seconds, color = color, label = dom.text(formatDay(day)) })
   end
   table.sort(rows, function(a, b) return a.day > b.day end)
   local hidden = #rows - days
@@ -110,17 +151,18 @@ end
 function timer.byPage(day)
   day = day or date.today()
   if not startOfDay(day) then return problem("Timers: use a day like 2026-12-19, not " .. tostring(day)) end
-  local rows = {}
+  local rows, numbers = {}, pageNumbers()
   for _, page in ipairs(query[[from p = index.pages() where p.timeLog]]) do
     local seconds = timer.secondsByDay(page.timeLog)[day]
     if seconds then
-      table.insert(rows, { page = page.name, seconds = seconds, label = pageLink(page.name) })
+      table.insert(rows, { page = page.name, seconds = seconds, number = numbers[page.name] or 1, label = pageLink(page.name) })
     end
   end
   table.sort(rows, function(a, b)
     if a.seconds == b.seconds then return a.page < b.page end
     return a.seconds > b.seconds
   end)
+  colorRows(rows)
   local title = "Time per page" .. (({ Today = " today", Yesterday = " yesterday" })[formatDay(day)] or ", " .. formatDay(day))
   return report(title, rows, "No time logged")
 end
@@ -182,6 +224,24 @@ end
   height: 10px;
   border-radius: 0 4px 4px 0;
   background: var(--everforest-orange, var(--tone-warning));
+}
+.sb-timer-bar > [data-color="2"] {
+  background: var(--everforest-blue, var(--tone-info));
+}
+.sb-timer-bar > [data-color="3"] {
+  background: var(--everforest-green, var(--tone-success));
+}
+.sb-timer-bar > [data-color="4"] {
+  background: var(--everforest-purple, color-mix(in srgb, var(--tone-info), var(--tone-danger)));
+}
+.sb-timer-bar > [data-color="5"] {
+  background: var(--everforest-yellow, color-mix(in srgb, var(--tone-warning), var(--tone-success)));
+}
+.sb-timer-bar > [data-color="6"] {
+  background: var(--everforest-aqua, color-mix(in srgb, var(--tone-info), var(--tone-success)));
+}
+.sb-timer-bar > [data-color="7"] {
+  background: var(--everforest-red, var(--tone-danger));
 }
 .sb-timer-spent {
   text-align: right;
