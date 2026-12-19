@@ -570,6 +570,82 @@ slashCommand.define {
 }
 ```
 
+Logging a timer whose window has closed, and following renamed pages:
+
+```space-lua
+-- priority: 12
+timer = timer or {}
+
+local w = js.window
+local closedFor = 15
+local unchangedFor = 70
+local staleKey, staleSince
+
+local function isAbandoned(state, now)
+  -- A reloading window clears closedAt when it comes back
+  if state.closedAt then return now - state.closedAt > closedFor end
+  if not timer.isStale(state, now) then
+    staleKey = nil
+    return false
+  end
+  -- After the computer sleeps, the owner may just not have had its turn yet
+  local key = state.window .. ":" .. state.lastSeen
+  if staleKey ~= key then
+    staleKey, staleSince = key, now
+    return false
+  end
+  return now - staleSince >= unchangedFor
+end
+
+function timer.recover(state, now)
+  if not w.sbTimerReady or not isAbandoned(state, now) then return end
+  timer.setRunning(nil)
+  timer.record(state.page, state.start, timer.endTime(state, now, false))
+end
+
+function timer.renamed(from, to)
+  local running = timer.running()
+  if running and running.page == from then
+    running.page = to
+    timer.setRunning(running)
+  end
+  local paused = timer.paused()[from]
+  if paused then
+    timer.setPaused(from, nil)
+    timer.setPaused(to, paused)
+  end
+  local entries = timer.pending()
+  for _, entry in ipairs(entries) do
+    if entry.page == from then entry.page = to end
+  end
+  timer.setPending(entries)
+end
+
+event.listen {
+  name = "file:renamed",
+  run = function(e)
+    for _, file in ipairs(e.data) do
+      if file.from:endsWith(".md") and file.to:endsWith(".md") then
+        timer.renamed(file.from:sub(1, -4), file.to:sub(1, -4))
+      end
+    end
+    timer.updateDisplay()
+  end,
+}
+
+-- Pages can't be read or written reliably before the first one has loaded
+event.listen {
+  name = "editor:pageLoaded",
+  run = function()
+    if not w.sbTimerReady then
+      w.sbTimerReady = true
+      timer.flush()
+    end
+    timer.updateDisplay()
+  end,
+}
+```
+
 Scripts can load again in the same window, so this replaces what an earlier load left behind:
 
 ```space-lua
@@ -589,6 +665,17 @@ w.document.body.appendChild(w.sbTimerPill)
 
 if w.sbTimerTick then w.clearInterval(w.sbTimerTick) end
 w.sbTimerTick = w.setInterval(function() timer.tick() end, 1000)
+
+if w.sbTimerHide then w.removeEventListener("pagehide", w.sbTimerHide) end
+-- Only the device can be written to here: a page write doesn't finish before the window is gone
+w.sbTimerHide = js.tojs(function()
+  local state = timer.running()
+  if state and state.window == timer.windowId() then
+    state.closedAt = os.time()
+    timer.setRunning(state)
+  end
+end)
+w.addEventListener("pagehide", w.sbTimerHide)
 ```
 
 ```space-style
