@@ -46,7 +46,13 @@ Two reports show it:
 | `${timer.byPage()}`                | Time spent on each page today                                  |
 | `${timer.byPage("2026-12-18")}`    | The same for another day                                       |
 
-They update a few seconds after a timer is paused or stopped. Time past midnight counts toward the next day. Each page has its own color from your theme, repeating after seven pages.
+They update a few seconds after a timer is paused or stopped. Time past midnight counts toward the next day.
+
+Each page gets its own color from your theme, repeating after seven pages. To choose one yourself, run **Timer: Set Color** on the page, or add it to the frontmatter: `orange`, `blue`, `green`, `purple`, `yellow`, `aqua` or `red`.
+
+```yaml
+timerColor: blue
+```
 
 For a query of your own, `timer.totalLogged(p.timeLog)` is a page's total in seconds and `timer.secondsByDay(p.timeLog)["2026-12-18"]` its time on one day:
 
