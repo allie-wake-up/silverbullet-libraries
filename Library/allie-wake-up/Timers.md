@@ -162,3 +162,116 @@ function timer.totalLogged(log)
   return total
 end
 ```
+
+What the device remembers. `localStorage` is shared by all windows; `sessionStorage` belongs to one and survives a reload:
+
+```space-lua
+-- priority: 15
+timer = timer or {}
+
+local w = js.window
+-- Spaces on one server share storage
+local prefix = "timer:" .. w.document.baseURI .. ":"
+
+local function load(storage, key)
+  local raw = storage.getItem(prefix .. key)
+  return raw and js.tolua(w.JSON.parse(raw)) or nil
+end
+
+local function save(storage, key, value)
+  if value == nil then
+    storage.removeItem(prefix .. key)
+  else
+    storage.setItem(prefix .. key, w.JSON.stringify(js.tojs(value)))
+  end
+end
+
+if not w.sbTimerWindow then
+  local reloaded = w.performance.getEntriesByType("navigation")[1].type == "reload"
+  local id = reloaded and w.sessionStorage.getItem(prefix .. "window")
+  if not id then
+    id = tostring(w.Math.random())
+    w.sessionStorage.setItem(prefix .. "window", id)
+    -- A reopened tab gets its old sessionStorage back
+    w.sessionStorage.removeItem(prefix .. "paused")
+  end
+  w.sbTimerWindow = id
+end
+
+function timer.windowId() return w.sbTimerWindow end
+
+function timer.running() return load(w.localStorage, "running") end
+function timer.setRunning(state) save(w.localStorage, "running", state) end
+
+function timer.paused() return load(w.sessionStorage, "paused") or {} end
+function timer.setPaused(page, state)
+  local paused = timer.paused()
+  paused[page] = state
+  save(w.sessionStorage, "paused", paused)
+end
+
+function timer.pending() return load(w.localStorage, "pending") or {} end
+function timer.setPending(entries) save(w.localStorage, "pending", entries) end
+```
+
+Writing the log. Entries wait on the device until their page is written:
+
+```space-lua
+-- priority: 15
+timer = timer or {}
+
+local flushing, flushAgain = false, false
+
+function timer.readLog(page)
+  local text = editor.getCurrentPage() == page and editor.getText() or space.readPage(page)
+  return index.extractFrontmatter(text).frontmatter.timeLog
+end
+
+local function write(entry)
+  local log = timer.mergeEntry(timer.readLog(entry.page), { start = entry.start, ["end"] = entry["end"] })
+  object.update({ page = entry.page, ref = entry.page, tag = "page", name = entry.page }, { timeLog = log })
+end
+
+local function forget(done)
+  local left = {}
+  for _, entry in ipairs(timer.pending()) do
+    if entry.page ~= done.page or entry.start ~= done.start or entry["end"] ~= done["end"] then
+      table.insert(left, entry)
+    end
+  end
+  timer.setPending(left)
+end
+
+function timer.flush()
+  if flushing then
+    flushAgain = true
+    return
+  end
+  flushing = true
+  repeat
+    flushAgain = false
+    for _, entry in ipairs(timer.pending()) do
+      local ok, err = pcall(write, entry)
+      local deleted = not ok and tostring(err):lower():find("not found", 1, true) ~= nil
+      if ok or deleted then forget(entry) end
+      if deleted then
+        editor.flashNotification("The page " .. entry.page .. " is gone, so its time wasn't logged", "warning")
+      elseif not ok then
+        editor.flashNotification("Couldn't log time on " .. entry.page .. ": " .. tostring(err), "error", {
+          timeout = 0,
+          actions = { { name = "Retry", run = function() timer.flush() end } },
+        })
+      end
+    end
+  until not flushAgain
+  flushing = false
+  if timer.showTotals then timer.showTotals() end
+end
+
+function timer.record(page, from, to)
+  local entries = timer.pending()
+  table.insert(entries, { page = page, start = timer.stamp(from), ["end"] = timer.stamp(to) })
+  timer.setPending(entries)
+  timer.flush()
+end
+```

@@ -1,0 +1,50 @@
+-- Run with the SilverBullet MCP's lua tool, in a throwaway space with Timers installed. Returns the failures.
+local failures = {}
+local function same(name, got, want)
+  if got ~= want then
+    table.insert(failures, name .. ": got " .. tostring(got) .. ", want " .. tostring(want))
+  end
+end
+local nine = os.time { year = 2026, month = 12, day = 19, hour = 9, min = 0, sec = 0 }
+local keptPending = timer.pending()
+timer.setPending({})
+
+space.writePage("Spike/Log", "---\nfoo: bar\n---\nBody\n")
+timer.record("Spike/Log", nine, nine + 60)
+timer.record("Spike/Log", nine, nine + 120)
+timer.record("Spike/Log", nine + 600, nine + 660)
+local log = timer.readLog("Spike/Log")
+same("entries", #log, 2)
+same("total", timer.totalLogged(log), 180)
+same("other frontmatter", space.readPage("Spike/Log"):find("foo: bar", 1, true) ~= nil, true)
+same("body", space.readPage("Spike/Log"):find("Body", 1, true) ~= nil, true)
+same("nothing pending", #timer.pending(), 0)
+
+space.writePage("Spike/Bad", "---\ntimeLog: yes please\n---\nBody\n")
+timer.record("Spike/Bad", nine, nine + 60)
+same("bad log untouched", space.readPage("Spike/Bad"), "---\ntimeLog: yes please\n---\nBody\n")
+same("bad log pending", #timer.pending(), 1)
+space.writePage("Spike/Bad", "Body\n")
+timer.flush()
+same("retried", #timer.pending(), 0)
+same("retried total", timer.totalLogged(timer.readLog("Spike/Bad")), 60)
+
+timer.record("Spike/Never existed", nine, nine + 60)
+same("deleted page dropped", #timer.pending(), 0)
+same("not recreated", space.pageExists("Spike/Never existed"), false)
+
+local kept = timer.running()
+timer.setRunning { page = "a/b", before = 5 }
+same("running", timer.running().page, "a/b")
+timer.setRunning(nil)
+same("not running", timer.running(), nil)
+timer.setRunning(kept)
+timer.setPaused("a/b", { before = 7 })
+same("paused", timer.paused()["a/b"].before, 7)
+timer.setPaused("a/b", nil)
+same("not paused", timer.paused()["a/b"], nil)
+
+space.deletePage("Spike/Log")
+space.deletePage("Spike/Bad")
+timer.setPending(keptPending)
+return #failures == 0 and "all passed" or failures
