@@ -28,6 +28,10 @@ also install one directly with its URI, listed with each library.
 * [Stars](Library/allie-wake-up/Stars.md): star pages with a `star` tag, jump to
   a starred page, and list your starred pages as links.
   `github:allie-wake-up/silverbullet-libraries@main/Library/allie-wake-up/Stars.md`
+* [Timers](Library/allie-wake-up/Timers.md): a countdown or endless timer on any
+  page. It keeps running while you visit other pages, sounds an alarm, and logs
+  when it ran in the page's frontmatter.
+  `github:allie-wake-up/silverbullet-libraries@main/Library/allie-wake-up/Timers.md`
 * [CommitMono](Library/allie-wake-up/Fonts/CommitMono.md): a neutral monospace
   font for the code font. Adds it to Configuration → Appearance; SIL Open Font
   License, files included.

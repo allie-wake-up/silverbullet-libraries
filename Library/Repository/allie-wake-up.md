@@ -26,6 +26,13 @@ uri: github:allie-wake-up/silverbullet-libraries@main/Library/allie-wake-up/Star
 ```
 
 ```#meta/library/remote
+name: Timers
+author: allie-wake-up
+description: A timer on any page that keeps running while you visit other pages, sounds an alarm, and logs when it ran in the page's frontmatter.
+uri: github:allie-wake-up/silverbullet-libraries@main/Library/allie-wake-up/Timers.md
+```
+
+```#meta/library/remote
 name: CommitMono
 author: allie-wake-up
 description: CommitMono, a neutral monospace font, to pick as your code font.
