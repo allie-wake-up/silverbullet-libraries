@@ -25,7 +25,7 @@ command.define {
   requireEditor = "page",
   opensInput = true,
   run = function()
-    local options = { { name = "automatic", description = "Orange timer, and the reports choose" } }
+    local options = { { name = "automatic", description = "The usual timer color, and the reports choose" } }
     for _, color in ipairs(timer.colors) do table.insert(options, { name = color }) end
     local picked = editor.filterBox("Color", options, "The color of this page's timer and its bars in time reports")
     if not picked then return end

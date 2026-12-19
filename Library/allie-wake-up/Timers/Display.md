@@ -37,21 +37,15 @@ local function isReadOnly()
   return system.getMode() == "ro" or editor.getUiOption("forcedROMode") == true
 end
 
-local function icon(shape)
-  return '<svg viewBox="0 0 24 24" aria-hidden="true">' .. shape .. "</svg>"
-end
-local play = icon '<path d="M7 4.5v15l12-7.5z" fill="currentColor"/>'
-local pause = icon '<path d="M8 5v14M16 5v14" stroke="currentColor" stroke-width="3.5" stroke-linecap="round"/>'
-local stop = icon '<rect x="6" y="6" width="12" height="12" rx="2" fill="currentColor"/>'
-local mute = icon '<path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15zM10 20.5h4M4 4l16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>'
+local icons = icon.resolve { "play", "pause", "square", "bell-off", "hourglass", "rotate-cw-clock" }
 
-local bell = icon '<path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15zM10 20.5h4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>'
+local kindIcon = { countdown = icons.hourglass, endless = icons["rotate-cw-clock"] }
 
 local mainButton = {
-  idle = { icon = play, label = "Start" },
-  running = { icon = pause, label = "Pause" },
-  paused = { icon = play, label = "Resume" },
-  ringing = { icon = mute, label = "Dismiss the alarm" },
+  idle = { icon = icons.play, label = "Start" },
+  running = { icon = icons.pause, label = "Pause" },
+  paused = { icon = icons.play, label = "Resume" },
+  ringing = { icon = icons["bell-off"], label = "Dismiss the alarm" },
 }
 
 -- This radius makes the circumference 100, so a dash is a percentage
@@ -113,7 +107,11 @@ local function show(node, phase, state, now, readOnly)
     main.title = mainButton[phase].label
     main.setAttribute("aria-label", mainButton[phase].label)
   end
-  node.setAttribute("data-shown-kind", state.kind)
+  if node.getAttribute("data-shown-kind") ~= state.kind then
+    node.setAttribute("data-shown-kind", state.kind)
+    local kind = node.querySelector(".sb-timer-kind")
+    if kind then kind.innerHTML = kindIcon[state.kind] end
+  end
   main.disabled = readOnly and phase ~= "ringing"
   stopButton.disabled = readOnly
   stopButton.hidden = phase == "idle" or phase == "ringing"
@@ -232,8 +230,8 @@ local function build(kind, text)
     },
   }
   node.querySelector(".sb-timer-ring").innerHTML = ring
-    .. (mini and '<span class="sb-timer-bell">' .. bell .. "</span>" or '<span class="sb-timer-time"></span>')
-  node.querySelector(".sb-timer-stop").innerHTML = stop
+    .. (mini and '<span class="sb-timer-kind"></span>' or '<span class="sb-timer-time"></span>')
+  node.querySelector(".sb-timer-stop").innerHTML = icons.square
   local now = os.time()
   local phase, state = phaseOf(page, timer.running(), now)
   show(node, phase, state, now, isReadOnly())
@@ -250,12 +248,14 @@ function timer.endless(duration) return build("endless", duration) end
 
 slashCommand.define {
   name = "timer",
+  icon = "hourglass",
   description = "Insert a countdown timer",
   run = function() editor.insertAtCursor('${timer.countdown("25m|^|")}', false, true) end,
 }
 
 slashCommand.define {
   name = "endless-timer",
+  icon = "rotate-cw-clock",
   description = "Insert a timer that chimes until stopped",
   run = function() editor.insertAtCursor('${timer.endless("15m|^|")}', false, true) end,
 }
@@ -289,8 +289,8 @@ w.document.body.appendChild(w.sbTimerPill)
   font-variant-numeric: tabular-nums;
   color: var(--root-color);
 }
-.sb-timer[data-shown-kind="endless"],
-.sb-timer-pill[data-shown-kind="endless"] {
+.sb-timer[data-shown-kind="endless"][data-color=""],
+.sb-timer-pill[data-shown-kind="endless"][data-color=""] {
   --timer-color: var(--tone-success);
 }
 .sb-timer[data-phase="paused"] {
@@ -435,6 +435,16 @@ w.document.body.appendChild(w.sbTimerPill)
   width: 43%;
   height: 43%;
 }
+.sb-timer button :is(.lucide-play, .lucide-pause, .lucide-square) {
+  fill: currentColor;
+}
+.sb-timer button .lucide-pause {
+  stroke: none;
+}
+.sb-timer .sb-timer-stop svg {
+  width: 32%;
+  height: 32%;
+}
 .sb-timer.sb-timer-mini {
   --timer-ring: 52px;
   --timer-button: 44px;
@@ -446,9 +456,9 @@ w.document.body.appendChild(w.sbTimerPill)
 .sb-timer-mini .sb-timer-progress {
   stroke-width: 3;
 }
-.sb-timer-mini .sb-timer-bell {
+.sb-timer-mini .sb-timer-kind {
   position: absolute;
-  inset: 32%;
+  inset: 30%;
   color: var(--timer-color);
 }
 .sb-timer-mini .sb-timer-details {

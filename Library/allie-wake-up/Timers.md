@@ -55,7 +55,7 @@ Each page gets its own color from your theme, repeating after seven pages. To ch
 timerColor: blue
 ```
 
-A countdown on the page uses it too. Without one, countdowns are orange.
+Timers on the page use it too. Without one, countdowns are orange and endless timers green.
 
 For a query of your own, `timer.totalLogged(p.timeLog)` is a page's total in seconds and `timer.secondsByDay(p.timeLog)["2026-12-18"]` its time on one day:
 
