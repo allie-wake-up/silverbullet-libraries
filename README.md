@@ -1,6 +1,8 @@
 ---
 pageDecoration:
   icon: sparkles
+tags:
+  - star
 ---
 # Installation
 
@@ -23,6 +25,9 @@ also install one directly with its URI, listed with each library.
   in the style of nnn. Move through folders, open, create, rename, delete,
   select, copy and move pages, documents and folders; links follow moves.
   `github:allie-wake-up/silverbullet-libraries@main/Library/allie-wake-up/Files/PLUG.md`
+* [Stars](Library/allie-wake-up/Stars.md): star pages with a `star` tag, jump to
+  a starred page, and list your starred pages as links.
+  `github:allie-wake-up/silverbullet-libraries@main/Library/allie-wake-up/Stars.md`
 * [CommitMono](Library/allie-wake-up/Fonts/CommitMono.md): a neutral monospace
   font for the code font. Adds it to Configuration → Appearance; SIL Open Font
   License, files included.
