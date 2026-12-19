@@ -500,9 +500,37 @@ command.define {
 .sb-wiki-link:has(.sb-todo-label) > .sb-page-decoration-icon {
   display: none;
 }
-.sb-todo-label > .sb-todo-checkbox {
-  margin: 0 6px 0 0;
-  vertical-align: -1px;
+/* A real checkbox, drawn as the page icons circle and circle-check */
+input.sb-todo-checkbox[type="checkbox"] {
+  appearance: none;
+  border: none;
+  border-radius: 50%;
+  background: var(--ui-accent-color);
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='10'/%3E%3C/svg%3E") center / contain no-repeat;
+  cursor: pointer;
+}
+input.sb-todo-checkbox[type="checkbox"]:checked {
+  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='10'/%3E%3Cpath d='m16 9-5.5 5.5L8 12'/%3E%3C/svg%3E");
+}
+input.sb-todo-checkbox[type="checkbox"]::after {
+  content: none;
+}
+/* The mask hides the usual focus ring */
+input.sb-todo-checkbox[type="checkbox"]:focus-visible {
+  transform: scale(1.3);
+}
+input.sb-todo-checkbox[type="checkbox"]:disabled {
+  cursor: default;
+}
+input.sb-todo-checkbox[type="checkbox"],
+#sb-main .cm-editor input.sb-todo-checkbox[type="checkbox"] {
+  width: 1.1em;
+  height: 1.1em;
+  margin: 0;
+  vertical-align: -0.18em;
+}
+#sb-main .cm-editor .sb-todo-label > input.sb-todo-checkbox[type="checkbox"] {
+  margin-right: 0.25em;
 }
 .sb-todo-link {
   cursor: pointer;
