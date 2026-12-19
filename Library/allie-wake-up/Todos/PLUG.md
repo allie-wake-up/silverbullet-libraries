@@ -129,6 +129,8 @@ tag.define {
     if type(o.title) == "string" and o.title ~= "" then
       o.displayName = o.title
     end
+    o.pageDecoration = o.pageDecoration or {}
+    o.pageDecoration.icon = o.pageDecoration.icon or (o.completed == true and "circle-check" or "circle")
     return o
   end,
   renderFrontmatter = function(page, ctx)
@@ -198,10 +200,18 @@ local function priorityChip(t)
   return dom.span { class = "sb-todo-priority", ["data-priority"] = t.priority, dom.text(t.priority) }
 end
 
--- A title is page text, so it must not close the link or run as Lua
-local function titleLink(t)
-  local title = tostring(t.title or t.name):gsub("%[", "("):gsub("%]", ")"):gsub("%$%{", "$ {")
-  return markdown.link(t, title)
+-- A markdown link would reload the app: in 3.0.1 the checkbox keeps clicks in its row from SilverBullet
+local function rowLink(t)
+  return dom.a {
+    class = "sb-wiki-link",
+    href = "#",
+    title = t.name,
+    onclick = function(e)
+      e.preventDefault()
+      editor.navigate(t.name, false, e.ctrlKey or e.metaKey)
+    end,
+    dom.text(tostring(t.title or t.name)),
+  }
 end
 
 --- Renders a todo as a list item with a working checkbox.
@@ -209,7 +219,7 @@ end
 function templates.todoItem(t)
   local line = "* "
     .. widget.html(checkboxNode(t.name, t.completed, isReadOnly()))
-    .. " " .. titleLink(t)
+    .. " " .. widget.html(rowLink(t))
   local chip = priorityChip(t)
   if chip then line = line .. " " .. widget.html(chip) end
   local meta = {}
