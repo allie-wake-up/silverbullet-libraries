@@ -171,6 +171,11 @@ function todos.label(id)
   })
 end
 
+-- Editor: Toggle Read Only Mode leaves system.getMode() at "rw"
+local function isReadOnly()
+  return system.getMode() == "ro" or editor.getUiOption("forcedROMode") == true
+end
+
 local function checkboxNode(page, completed, readOnly)
   return dom.input {
     type = "checkbox",
@@ -182,6 +187,7 @@ local function checkboxNode(page, completed, readOnly)
       -- The page decides what shows: a refused or repeating completion leaves it open
       e.target.checked = completed
       e.target.blur()
+      if isReadOnly() then return end
       system.invokeFunction("todos.toggleCompleted", page)
     end,
   }
@@ -202,7 +208,7 @@ end
 --- @param t todo
 function templates.todoItem(t)
   local line = "* "
-    .. widget.html(checkboxNode(t.name, t.completed, system.getMode() == "ro"))
+    .. widget.html(checkboxNode(t.name, t.completed, isReadOnly()))
     .. " " .. titleLink(t)
   local chip = priorityChip(t)
   if chip then line = line .. " " .. widget.html(chip) end
