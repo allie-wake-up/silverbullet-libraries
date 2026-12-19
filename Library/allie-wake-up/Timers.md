@@ -40,7 +40,7 @@ timeLog:
     end: '2026-12-19T09:25:00'
 ```
 
-Two reports show it:
+Two reports show it. Type `/timer-days` or `/timer-pages` to insert one, or write it yourself:
 
 | Expression                         | Shows                                                          |
 | ---------------------------------- | -------------------------------------------------------------- |

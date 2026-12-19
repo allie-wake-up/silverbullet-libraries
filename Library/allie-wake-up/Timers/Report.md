@@ -172,6 +172,20 @@ function timer.byPage(day)
   local title = "Time per page" .. (({ Today = " today", Yesterday = " yesterday" })[formatDay(day)] or ", " .. formatDay(day))
   return report(title, rows, "No time logged")
 end
+
+slashCommand.define {
+  name = "timer-days",
+  icon = "calendar-days",
+  description = "Insert a chart of the time spent on this page each day",
+  run = function() editor.insertAtCursor("${timer.byDay()}\n|^|", false, true) end,
+}
+
+slashCommand.define {
+  name = "timer-pages",
+  icon = "chart-bar-big",
+  description = "Insert a chart of the time spent on each page today",
+  run = function() editor.insertAtCursor("${timer.byPage()}\n|^|", false, true) end,
+}
 ```
 
 ```space-style
