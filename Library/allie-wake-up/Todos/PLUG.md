@@ -574,10 +574,6 @@ input.sb-todo-checkbox[type="checkbox"],
 .sb-todo-link {
   cursor: pointer;
 }
-/* With `select templates.todoItem(t)` each row is its own list, with a line break between them */
-.sb-slot:has(.sb-todo-link) + br {
-  display: none;
-}
 .sb-todo-due {
   display: inline-flex;
   align-items: center;
