@@ -47,17 +47,16 @@ Every page tagged `todo` becomes a todo, including ones you already have. Todos 
 
 # Queries
 
-`templates.todoItem` shows a todo with a working checkbox, and the tasks on its page as subtasks you can tick.
+`templates.todoItem` shows a todo with a working checkbox, and the tasks on its page as subtasks you can tick. Use it with `template.each` so the todos make one list.
 
 Open todos, soonest first:
 
 ```markdown
-${query[[
+${template.each(query[[
   from t = index.pages("todo")
   where not t.completed and not t.deleted
   order by t.due or "9999", t.title
-  select templates.todoItem(t)
-]]}
+]], templates.todoItem)}
 ```
 
 For another list, change the `where` line:
@@ -575,7 +574,7 @@ input.sb-todo-checkbox[type="checkbox"],
 .sb-todo-link {
   cursor: pointer;
 }
-/* Each todo row is its own list, and SilverBullet puts a line break between them */
+/* With `select templates.todoItem(t)` each row is its own list, with a line break between them */
 .sb-slot:has(.sb-todo-link) + br {
   display: none;
 }
