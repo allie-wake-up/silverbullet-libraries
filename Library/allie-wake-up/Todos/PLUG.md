@@ -47,7 +47,7 @@ Every page tagged `todo` becomes a todo, including ones you already have. Todos 
 
 # Queries
 
-`templates.todoItem` shows a todo with a working checkbox.
+`templates.todoItem` shows a todo with a working checkbox, and the tasks on its page as subtasks you can tick.
 
 Open todos, soonest first:
 
@@ -108,7 +108,7 @@ config.define("todos", {
 
 tag.define {
   name = "todo",
-  icon = "circle-check",
+  icon = "square-check",
   pageDecoration = { hide = true },
   schema = {
     type = "object",
@@ -130,7 +130,7 @@ tag.define {
       o.displayName = o.title
     end
     o.pageDecoration = o.pageDecoration or {}
-    o.pageDecoration.icon = o.pageDecoration.icon or (o.completed == true and "circle-check" or "circle")
+    o.pageDecoration.icon = o.pageDecoration.icon or (o.completed == true and "square-check" or "square")
     return o
   end,
   renderFrontmatter = function(page, ctx)
@@ -245,6 +245,46 @@ end
 
 --- Renders a todo as a list item with a working checkbox.
 --- @param t todo
+-- In 3.0.1 a list with a todo checkbox keeps SilverBullet from opening the links in it, so the browser reloads the app
+js.window.sbTodosOpen = function(ref) editor.navigate(ref) end
+js.window.eval([==[
+  if (!window.sbTodosLinks) {
+    window.sbTodosLinks = true;
+    window.addEventListener("click", (e) => {
+      if (e.button !== 0 || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
+      const link = e.target instanceof Element ? e.target.closest("a[data-ref]") : null;
+      const slot = link && link.closest(".sb-slot");
+      if (!slot || !slot.querySelector(".sb-todo-checkbox")) return;
+      e.preventDefault();
+      e.stopPropagation();
+      window.sbTodosOpen(link.dataset.ref);
+    }, true);
+  }
+]==])
+
+-- As link text: no nested links, and no ${ to run
+local function plainText(s)
+  return (s:gsub("%[%[[^%]|]*|([^%]]*)%]%]", "%1")
+    :gsub("%[%[([^%]]*)%]%]", "%1")
+    :gsub("%[", "(")
+    :gsub("%]", ")")
+    :gsub("|", "/")
+    :gsub("%$%{", "$ {"))
+end
+
+-- The link to each task is what lets SilverBullet toggle it from here
+local function subtaskLines(page)
+  local tasks = query[[from k = index.tasks() where k.page == page order by k.pos]]
+  local depth = {}
+  local lines = {}
+  for _, k in ipairs(tasks) do
+    depth[k.ref] = k.parent and (depth[k.parent] or 0) + 1 or 1
+    local name = k.name ~= "" and plainText(k.name) or "…"
+    table.insert(lines, string.rep("    ", depth[k.ref]) .. "* [" .. k.state .. "] [[" .. k.ref .. "|" .. name .. "]]\n")
+  end
+  return table.concat(lines)
+end
+
 function templates.todoItem(t)
   local line = "* "
     .. widget.html(checkboxNode(t.name, t.completed, isReadOnly()))
@@ -257,7 +297,7 @@ function templates.todoItem(t)
   if #meta > 0 then
     line = line .. " " .. widget.html(dom.span { class = "sb-todo-meta", dom.text(table.concat(meta, " · ")) })
   end
-  return line .. "\n"
+  return line .. "\n" .. subtaskLines(t.name)
 end
 
 local function field(label, key, input)
@@ -389,7 +429,7 @@ local row = {
     if dueOf(t) then table.insert(chips, { text = dueOf(t), position = "right" }) end
     return chips
   end,
-  icon = function(t) return t.completed and "circle-check" or "circle" end,
+  icon = function(t) return t.completed and "square-check" or "square" end,
   cssClass = function(t) return t.completed and "sb-todo-completed" or "" end,
 }
 
@@ -411,7 +451,7 @@ view.define {
   },
   actions = {
     {
-      icon = "circle-check",
+      icon = "square-check",
       label = "Complete or reopen",
       requireMode = "rw",
       run = function(t) system.invokeFunction("todos.toggleCompleted", t.name) end,
@@ -500,17 +540,17 @@ command.define {
 .sb-wiki-link:has(.sb-todo-label) > .sb-page-decoration-icon {
   display: none;
 }
-/* A real checkbox, drawn as the page icons circle and circle-check */
+/* A real checkbox, drawn as the page icons square and square-check */
 input.sb-todo-checkbox[type="checkbox"] {
   appearance: none;
   border: none;
   border-radius: 50%;
   background: var(--ui-accent-color);
-  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='10'/%3E%3C/svg%3E") center / contain no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect width='18' height='18' x='3' y='3' rx='2'/%3E%3C/svg%3E") center / contain no-repeat;
   cursor: pointer;
 }
 input.sb-todo-checkbox[type="checkbox"]:checked {
-  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='10'/%3E%3Cpath d='m16 9-5.5 5.5L8 12'/%3E%3C/svg%3E");
+  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect width='18' height='18' x='3' y='3' rx='2'/%3E%3Cpath d='m9 12 2 2 4-4'/%3E%3C/svg%3E");
 }
 input.sb-todo-checkbox[type="checkbox"]::after {
   content: none;
