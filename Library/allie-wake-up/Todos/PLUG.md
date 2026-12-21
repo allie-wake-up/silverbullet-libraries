@@ -575,6 +575,10 @@ input.sb-todo-checkbox[type="checkbox"],
 .sb-todo-link {
   cursor: pointer;
 }
+/* Each todo row is its own list, and SilverBullet puts a line break between them */
+.sb-slot:has(.sb-todo-link) + br {
+  display: none;
+}
 .sb-todo-due {
   display: inline-flex;
   align-items: center;
