@@ -12,6 +12,20 @@ files:
 ---
 **Everforest** is a green-based color scheme designed to be warm and soft, by [sainnhe](https://github.com/sainnhe/everforest). This library brings all six of its palettes to SilverBullet. The colors come from the [Everforest palette](https://github.com/sainnhe/everforest/blob/master/palette.md), Copyright (c) 2019 sainnhe, used under the [MIT License](https://github.com/sainnhe/everforest/blob/master/LICENSE).
 
+![Everforest Dark Medium](./Everforest/screenshots/dark-medium.png)
+
+![Everforest Light Medium](./Everforest/screenshots/light-medium.png)
+
+# Installation
+
+Run **Library: Install** with this library's URI:
+
+```
+github:allie-wake-up/silverbullet-libraries@main/Library/allie-wake-up/Themes/Everforest.md
+```
+
+# Themes
+
 * [[Library/allie-wake-up/Themes/Everforest/Dark Hard|Everforest Dark Hard]]
 * [[Library/allie-wake-up/Themes/Everforest/Dark Medium|Everforest Dark Medium]]
 * [[Library/allie-wake-up/Themes/Everforest/Dark Soft|Everforest Dark Soft]]
@@ -22,6 +36,8 @@ files:
 Pick one in Configuration → Appearance → Theme, or with ${widgets.commandButton("Theme: Select")}. ${widgets.commandButton("Theme: Toggle Light/Dark")} switches between the dark and light theme of the same contrast.
 
 Every Everforest theme exposes its palette as CSS variables (`--everforest-bg0`, `--everforest-green`, `--everforest-bg-visual` and so on), so your own styles and widgets can use the active palette.
+
+# Implementation
 
 The styles below apply to all six themes: Everforest selection and tag colors, panels on the page background, Everforest scrollbars, picker rows whose icons and chips stay the same when selected, no browser focus ring around the editor, and selected items in the normal text color, `statusline1` for the "+ add attribute" button and picker hints, and `statusline2` for tags.
 
