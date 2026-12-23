@@ -142,6 +142,22 @@ describe("layout engine", () => {
     expect(d.querySelector(".content").firstElementChild.tagName).toBe("P");
   });
 
+  it("title spans both columns", async () => {
+    const d = await makeFrame();
+    await layout(d, "<h1>Verse</h1><p>body</p>", {
+      ...DEFAULTS,
+      columns: 2,
+      fontFamily: "serif",
+      title: "Paper Lanterns",
+    });
+    const content = d.querySelector(".content");
+    const [title, heading, body] = content.children;
+    const width = content.clientWidth;
+    expect(title.getBoundingClientRect().width).toBeCloseTo(width, 0);
+    expect(heading.getBoundingClientRect().width).toBeLessThan(width / 2);
+    expect(body.getBoundingClientRect().width).toBeLessThan(width / 2);
+  });
+
   it("empty html one page", async () => {
     const d = await makeFrame();
     expect(await layout(d, "", { ...DEFAULTS, fontFamily: "serif" })).toBe(1);
@@ -378,7 +394,12 @@ describe("layout engine", () => {
       SB_CODE,
     };
     for (const [name, html] of Object.entries(fixtures)) {
-      for (const extra of [{}, { columns: 2 }, { fontSize: 30, margin: 2 }]) {
+      for (const extra of [
+        {},
+        { columns: 2 },
+        { columns: 2, title: "Title" },
+        { fontSize: 30, margin: 2 },
+      ]) {
         await layout(d, html, { ...DEFAULTS, ...extra, fontFamily: "serif" });
         noOverflow(d, `${name} ${JSON.stringify(extra)}`);
         const src = d.createElement("div");
@@ -395,7 +416,7 @@ describe("layout engine", () => {
         const want =
           name === "SB_TABLE"
             ? src.querySelector("tbody").textContent
-            : src.textContent;
+            : (extra.title ?? "") + src.textContent;
         expect(squash(got), `${name} ${JSON.stringify(extra)} text`).toBe(
           squash(want),
         );

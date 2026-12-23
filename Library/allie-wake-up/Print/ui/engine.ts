@@ -59,6 +59,7 @@ body { background: var(--print-bg, #808080); }
   overflow-wrap: break-word;
 }
 .content.cols-2 { column-count: 2; column-gap: 0.3in; column-fill: auto; }
+.content.cols-2 > .print-title { column-span: all; }
 .content > :first-child { margin-top: 0; }
 .content h1, .content h2, .content h3, .content h4, .content h5, .content h6 {
   line-height: 1.2; margin: .8em 0 .3em; font-weight: bold;
@@ -184,6 +185,7 @@ function sourceBlocks(
   const blocks: HTMLElement[] = [];
   if (title) {
     const h1 = doc.createElement("h1");
+    h1.className = "print-title";
     h1.textContent = title;
     blocks.push(h1);
   }
