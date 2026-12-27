@@ -532,12 +532,7 @@ export function App({
   };
 
   const openMenu = (e: MouseEvent, path?: string) => {
-    if (
-      touch ||
-      busy ||
-      (mode.kind !== "list" && mode.kind !== "menu") ||
-      (path === undefined && !selection.size)
-    ) {
+    if (touch || busy || (mode.kind !== "list" && mode.kind !== "menu")) {
       return;
     }
     e.preventDefault();
@@ -549,34 +544,54 @@ export function App({
   };
 
   const menuItems = (path?: string): MenuItem[] => {
-    if (path === undefined) {
-      return [
-        { label: "Move here", run: () => pasteHere("Moved") },
-        { label: "Copy here", run: () => pasteHere("Copied") },
-      ];
-    }
-    const isFolder = entries.find((e) => e.path === path)?.kind === "folder";
     const deleteItem = (label: string, paths: string[]): MenuItem => ({
       label,
       run: () => setMode({ kind: "confirmDelete", paths }),
       danger: true,
     });
+    const noneSelected = !selection.size;
+    const deleteSelected = {
+      ...deleteItem("Delete selected", [...selection]),
+      disabled: noneSelected,
+    };
+    const selectItems: MenuItem[] = [
+      {
+        label: "Select all",
+        run: () => perform("selectAll"),
+        disabled: !entries.length,
+      },
+      {
+        label: "Unselect all",
+        run: () => perform("clearSelection"),
+        disabled: noneSelected,
+      },
+    ];
+    if (path === undefined) {
+      return [
+        {
+          label: "Move here",
+          run: () => pasteHere("Moved"),
+          disabled: noneSelected,
+        },
+        {
+          label: "Copy here",
+          run: () => pasteHere("Copied"),
+          disabled: noneSelected,
+        },
+        ...selectItems,
+        deleteSelected,
+      ];
+    }
+    const isFolder = entries.find((e) => e.path === path)?.kind === "folder";
     return [
       { label: "Rename", run: () => setMode({ kind: "rename", path }) },
       {
         label: selection.has(path) ? "Unselect" : "Select",
         run: () => setSelection((s) => toggle(s, path)),
       },
-      { label: "Select all", run: () => perform("selectAll") },
-      {
-        label: "Unselect all",
-        run: () => perform("clearSelection"),
-        disabled: !selection.size,
-      },
+      ...selectItems,
       deleteItem(`Delete this ${isFolder ? "folder" : "file"}`, [path]),
-      ...(selection.size
-        ? [deleteItem("Delete selected", [...selection])]
-        : []),
+      ...(noneSelected ? [] : [deleteSelected]),
     ];
   };
 
@@ -841,7 +856,7 @@ export function App({
         </span>
       </div>
       {mode.kind === "help" ? (
-        <Help />
+        <Help onBack={() => setMode(LIST)} />
       ) : (
         <FileList
           listRef={listRef}
@@ -898,6 +913,7 @@ export function App({
           setMode(LIST);
           setMessage(null);
         }}
+        onHelp={() => setMode(mode.kind === "help" ? LIST : { kind: "help" })}
         onActions={(open) => {
           if (busy) {
             return;

@@ -645,6 +645,13 @@ describe("file browser", () => {
       await tick();
     };
     const menu = () => root.querySelector(".files-menu");
+    const FOLDER_MENU = [
+      "Move here",
+      "Copy here",
+      "Select all",
+      "Unselect all",
+      "Delete selected",
+    ];
     const labels = () =>
       [...root.querySelectorAll(".files-menu button")].map(
         (b) => b.textContent,
@@ -666,6 +673,19 @@ describe("file browser", () => {
         await new Promise((r) => requestAnimationFrame(() => setTimeout(r, 0)));
       }
     };
+
+    it("opens help and goes back with the buttons", async () => {
+      const ui = await open(SPACE, "index.md");
+      const help = () => ui.q(".files-help");
+      await click("? for help");
+      expect(help()).not.toBeNull();
+      await click("go back");
+      expect(help()).toBeNull();
+      expect(document.activeElement).toBe(ui.q(".files-root"));
+      await click("? for help");
+      await click("? for help");
+      expect(help()).toBeNull();
+    });
 
     it("confirms or cancels a delete with the buttons", async () => {
       const ui = await open(SPACE, "pic.png");
@@ -792,11 +812,31 @@ describe("file browser", () => {
       await ui.keys(" ", "g", "l"); // into Archive, which is empty
       expect(ui.path()).toBe("/Archive");
       await rightClick(ui.q(".files-list"));
-      expect(labels()).toEqual(["Move here", "Copy here"]);
+      expect(labels()).toEqual(FOLDER_MENU);
       await click(label);
       await ui.settle();
       expect(ui.space.store.has("Archive/pic.png")).toBe(true);
       expect(ui.space.store.has("pic.png")).toBe(keepsOriginal);
+    });
+
+    it("selects all, unselects all and deletes the selection off the rows", async () => {
+      const ui = await open(SPACE, "pic.png");
+      await ui.key(" ");
+      await rightClick(ui.q(".files-list"));
+      await click("Select all");
+      expect(ui.selected()).toEqual(ui.names());
+      await rightClick(ui.q(".files-list"));
+      await click("Unselect all");
+      expect(ui.selected()).toEqual([]);
+      await rightClick(row("pic.png"));
+      await click("Select");
+      await rightClick(ui.q(".files-list"));
+      await click("Delete selected");
+      expect(ui.status()).toContain("Delete pic.png?");
+      await click("Delete (y)");
+      await ui.settle();
+      expect(ui.space.store.has("pic.png")).toBe(false);
+      expect(ui.space.store.has("index.md")).toBe(true);
     });
 
     it("opens the folder menu on the header and status bar too", async () => {
@@ -804,14 +844,27 @@ describe("file browser", () => {
       await ui.key(" ");
       for (const sel of [".files-header", ".files-status", ".files-contexts"]) {
         await rightClick(ui.q(sel));
-        expect(labels()).toEqual(["Move here", "Copy here"]);
+        expect(labels()).toEqual(FOLDER_MENU);
       }
     });
 
-    it("leaves the browser's own menu off the rows with nothing selected", async () => {
+    it("offers only Select all off the rows with nothing selected", async () => {
       const ui = await open(SPACE, "index.md");
       const event = await rightClick(ui.q(".files-list"));
-      expect(event.defaultPrevented).toBe(false);
+      expect(event.defaultPrevented).toBe(true);
+      expect(labels()).toEqual(FOLDER_MENU);
+      const enabled = [...menu().querySelectorAll("button:enabled")];
+      expect(enabled.map((b) => b.textContent)).toEqual(["Select all"]);
+      await click("Select all");
+      expect(ui.selected()).toEqual(ui.names());
+    });
+
+    it("offers nothing in an empty folder with nothing selected", async () => {
+      const ui = await open(SPACE, "index.md");
+      await ui.keys("g", "l"); // into Archive
+      await rightClick(ui.q(".files-list"));
+      expect(menu().querySelector("button:enabled")).toBeNull();
+      await ui.keys("ArrowDown", "Enter", "Escape");
       expect(menu()).toBeNull();
     });
 

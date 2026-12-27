@@ -276,14 +276,23 @@ body {
   gap: 8px;
 }
 // Within the text's height, so the list doesn't move when they show.
-.files-root:not(.files-touch) .files-buttons {
-  margin: -4px 0;
+.files-root:not(.files-touch) {
+  .files-buttons,
+  .files-help-button {
+    margin: -4px 0;
+  }
   .files-button {
     padding: 1px 8px;
     &:hover {
       background: var(--modal-selected-option-background-color);
     }
   }
+}
+.files-help-button {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 // Too narrow for one line: the question, which says what goes, gets its own.
 @container (max-width: 420px) {

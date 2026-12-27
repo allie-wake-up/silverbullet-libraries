@@ -10,7 +10,7 @@ files:
 
 # Using it
 
-Run **Files: Browse** from the command palette (it has no key binding; add one in your configuration if you like). It opens in the context you were last in; the first time, that's context 1, in the folder of the page you're on with the cursor on that page. Press `?` in it for this list:
+Run **Files: Browse** from the command palette (it has no key binding; add one in your configuration if you like). It opens in the context you were last in; the first time, that's context 1, in the folder of the page you're on with the cursor on that page. Press `?` in it, or click **? for help**, for this list:
 
 | Keys                            | Does                                                                         |
 | ------------------------------- | ---------------------------------------------------------------------------- |
@@ -42,7 +42,7 @@ The selection stays as you move between folders, as in nnn: select files in one 
 
 You can also click a row to put the cursor on it, click a name to open it, click a part of the path to go to that folder, click the sort to reverse it, and click a context's number to switch to it. While anything is selected, a circle shows left of each name: click it to select or unselect that row. Deleting asks first, with buttons to click or `y` to press.
 
-Right-click a file or folder to rename it, select or unselect it, select or unselect all, or delete it. With a selection there are two deletes: **Delete this file** (or **folder**) deletes only the one you clicked, and **Delete selected** deletes the whole selection, wherever it is. With a selection, right-click anywhere else, such as the empty space below the files or the path, to move or copy the selection into the folder you're in.
+Right-click a file or folder to rename it, select or unselect it, select or unselect all, or delete it. With a selection there are two deletes: **Delete this file** (or **folder**) deletes only the one you clicked, and **Delete selected** deletes the whole selection, wherever it is. Right-click anywhere else, such as the empty space below the files or the path, to select all or, with a selection, to move or copy it into the folder you're in, unselect all, or delete it.
 
 **On a phone or tablet** the text is bigger and the rows taller. Tap a row to open it. Long-press a row to select it. While anything is selected, a circle shows left of each name: a tap on a file selects or unselects it, a tap on a folder still goes into it, so you can take the selection where you want it, and a tap on a folder's circle selects the folder instead. The status bar is an **Actions** button. With nothing selected, it makes a new file or folder here, or uploads a file into the folder you're in (from your files or the camera). With a selection, it moves or copies the selection into the folder you're in, renames it (one item), deletes it, selects all or unselects all.
 

@@ -41,6 +41,7 @@ type Props = {
   onFilterKey(e: KeyboardEvent): boolean;
   onSubmit(text: string): void;
   onCancel(): void;
+  onHelp(): void; // opens or closes it
   onActions(open: boolean): void;
   onAction(action: TouchAction): void;
   onConfirmDelete(yes: boolean): void;
@@ -160,17 +161,19 @@ export function StatusBar(props: Props) {
       </div>
     );
   }
-  let text: string;
-  let error = false;
-  if (mode.kind === "sort") {
-    text = SORT_PROMPT;
-  } else {
-    text = message?.text ?? "? for help";
-    error = !!message?.error;
-  }
+  const shown: Message | null =
+    mode.kind === "sort" ? { text: SORT_PROMPT } : message;
   return (
     <div class="files-status">
-      <span class={`files-message${error ? " files-error" : ""}`}>{text}</span>
+      {shown ? (
+        <span class={`files-message${shown.error ? " files-error" : ""}`}>
+          {shown.text}
+        </span>
+      ) : (
+        <button class="files-button files-help-button" onClick={props.onHelp}>
+          ? for help
+        </button>
+      )}
       <span class="files-counts">
         {filter ? <span class="files-filter">/{filter} </span> : null}
         {selected ? (

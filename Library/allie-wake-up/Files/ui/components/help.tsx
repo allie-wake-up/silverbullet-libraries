@@ -1,6 +1,6 @@
 import { HELP } from "../keys.ts";
 
-export function Help() {
+export function Help({ onBack }: { onBack(): void }) {
   return (
     <div class="files-list files-help">
       <table>
@@ -13,7 +13,12 @@ export function Help() {
           ))}
         </tbody>
       </table>
-      <p class="files-hint">Press any key to go back.</p>
+      <p class="files-hint">
+        Press any key to{" "}
+        <button class="files-button" onClick={onBack}>
+          go back
+        </button>
+      </p>
     </div>
   );
 }
