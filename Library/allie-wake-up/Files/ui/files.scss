@@ -11,6 +11,8 @@ body {
 }
 
 .files-root {
+  // The context menu is placed in it.
+  position: relative;
   --files-accent: var(--ui-accent-color);
   --files-muted: color-mix(in srgb, var(--modal-color) 55%, transparent);
   --files-mark-width: 1.5ch;
@@ -157,6 +159,12 @@ body {
   color: var(--files-accent);
   font-weight: 700;
 }
+// Reaches to the row's edges and into the gap: easier to hit.
+.files-selecting .files-mark {
+  margin: -1px -6px -1px -12px;
+  padding: 1px 6px 1px 12px;
+  cursor: pointer;
+}
 .files-selected .files-name {
   text-decoration: underline;
   text-decoration-color: var(--files-accent);
@@ -264,7 +272,32 @@ body {
 }
 .files-buttons {
   display: flex;
+  flex-shrink: 0;
   gap: 8px;
+}
+// Within the text's height, so the list doesn't move when they show.
+.files-root:not(.files-touch) .files-buttons {
+  margin: -4px 0;
+  .files-button {
+    padding: 1px 8px;
+    &:hover {
+      background: var(--modal-selected-option-background-color);
+    }
+  }
+}
+// Too narrow for one line: the question, which says what goes, gets its own.
+@container (max-width: 420px) {
+  .files-root:not(.files-touch) .files-confirm {
+    flex-wrap: wrap;
+    .files-message {
+      flex-basis: 100%;
+    }
+    .files-buttons {
+      flex-shrink: 1;
+      flex-wrap: wrap;
+      row-gap: 4px;
+    }
+  }
 }
 .files-danger {
   color: var(--danger-color);
@@ -279,17 +312,12 @@ body {
   position: relative;
   flex-shrink: 0;
 }
-// Floats over the list's corner, above the button that opened it.
-.files-actions {
+.files-actions,
+.files-menu {
   position: absolute;
-  right: 8px;
-  bottom: calc(100% + 6px);
   z-index: 1;
   display: flex;
   flex-direction: column;
-  min-width: 12em;
-  max-width: calc(100% - 16px);
-  overflow: hidden;
   // Mixing in the text color raises it from the list in dark and light themes.
   background: color-mix(
     in srgb,
@@ -300,12 +328,46 @@ body {
   border-radius: 8px;
   box-shadow: 0 4px 16px rgb(0 0 0 / 35%);
 }
+// Floats over the list's corner, above the button that opened it.
+.files-actions {
+  right: 8px;
+  bottom: calc(100% + 6px);
+  min-width: 12em;
+  max-width: calc(100% - 16px);
+  overflow: hidden;
+}
 .files-action {
   padding: 12px 16px;
   text-align: left;
   white-space: nowrap;
   & + & {
     border-top: 1px solid var(--files-border);
+  }
+}
+
+// At the pointer: context_menu.tsx sets where.
+.files-menu {
+  top: 0;
+  left: 0;
+  box-sizing: border-box;
+  max-width: 100%;
+  max-height: 100%;
+  overflow-y: auto;
+  padding: 4px 0;
+  border-radius: 6px;
+  outline: none;
+  .files-action {
+    flex-shrink: 0;
+    padding: 4px 16px;
+    border: 0;
+    outline: none;
+    &:focus {
+      background: var(--modal-selected-option-background-color);
+    }
+    &:disabled {
+      color: var(--files-muted);
+      cursor: default;
+    }
   }
 }
 

@@ -102,9 +102,9 @@ export function StatusBar(props: Props) {
       </div>
     );
   }
-  if (mode.kind === "confirmDelete" && touch) {
+  if (mode.kind === "confirmDelete") {
     return (
-      <div class="files-status">
+      <div class="files-status files-confirm">
         <span class="files-message files-error">
           Delete {deleting(mode.paths)}?
         </span>
@@ -113,13 +113,13 @@ export function StatusBar(props: Props) {
             class="files-button files-danger"
             onClick={() => props.onConfirmDelete(true)}
           >
-            Delete
+            {touch ? "Delete" : "Delete (y)"}
           </button>
           <button
             class="files-button"
             onClick={() => props.onConfirmDelete(false)}
           >
-            Cancel
+            {touch ? "Cancel" : "Cancel (N)"}
           </button>
         </span>
       </div>
@@ -162,10 +162,7 @@ export function StatusBar(props: Props) {
   }
   let text: string;
   let error = false;
-  if (mode.kind === "confirmDelete") {
-    text = `Delete ${deleting(mode.paths)}? (y/N)`;
-    error = true;
-  } else if (mode.kind === "sort") {
+  if (mode.kind === "sort") {
     text = SORT_PROMPT;
   } else {
     text = message?.text ?? "? for help";

@@ -15,7 +15,8 @@ type Props = {
   onOpen(path: string): void;
   onTap(path: string): void;
   onLongPress(path: string): void;
-  onMark(path: string): void; // a tap left of the name, while selecting
+  onMark(path: string): void; // a tap or click left of the name, while selecting
+  onMenu(e: MouseEvent, path: string): void; // a right click
   iconFor(path: string): string | undefined; // SVG markup
 };
 
@@ -33,9 +34,10 @@ export function FileList({
   onTap,
   onLongPress,
   onMark,
+  onMenu,
   iconFor,
 }: Props) {
-  const selecting = touch && selection.size > 0;
+  const selecting = selection.size > 0;
   const cursorRef = useRef<HTMLDivElement>(null);
   const press = useLongPress(onLongPress);
   // Not scrollIntoView: that also scrolls SilverBullet's modal around the panel.
@@ -84,7 +86,14 @@ export function FileList({
                 onTap(e.path);
               }
             }}
-            {...(touch ? press.handlers(e.path) : {})}
+            {...(touch
+              ? press.handlers(e.path)
+              : {
+                  onContextMenu(ev: MouseEvent) {
+                    ev.stopPropagation(); // the root's opens the folder's menu
+                    onMenu(ev, e.path);
+                  },
+                })}
           >
             <span
               class="files-mark"
@@ -97,7 +106,7 @@ export function FileList({
                 }
               }}
             >
-              {selecting ? (selected ? "●" : "○") : selected ? "+" : ""}
+              {selecting ? (selected ? "●" : "○") : ""}
             </span>
             <span class="files-name">
               {/* SilverBullet's own icon markup, or the page's decoration;

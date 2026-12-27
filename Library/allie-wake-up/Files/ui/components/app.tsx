@@ -45,6 +45,7 @@ import {
   remove,
   type SpaceApi,
 } from "../ops.ts";
+import { ContextMenu, type MenuItem } from "./context_menu.tsx";
 import { Help } from "./help.tsx";
 import { FileList } from "./file_list.tsx";
 import { StatusBar, type TouchAction } from "./status_bar.tsx";
@@ -66,6 +67,7 @@ export type Mode =
   | { kind: "sort" }
   | { kind: "help" }
   | { kind: "actions" }
+  | { kind: "menu"; x: number; y: number; path?: string } // without `path`, the folder's
   | { kind: "new"; as?: "file" | "folder" } // without `as`, a trailing / makes a folder
   | { kind: "rename"; path: string }
   | { kind: "confirmDelete"; paths: string[] };
@@ -529,6 +531,65 @@ export function App({
     }
   };
 
+  const openMenu = (e: MouseEvent, path?: string) => {
+    if (
+      touch ||
+      busy ||
+      (mode.kind !== "list" && mode.kind !== "menu") ||
+      (path === undefined && !selection.size)
+    ) {
+      return;
+    }
+    e.preventDefault();
+    setMessage(null);
+    if (path !== undefined) {
+      setCursor(path);
+    }
+    setMode({ kind: "menu", x: e.clientX, y: e.clientY, path });
+  };
+
+  const menuItems = (path?: string): MenuItem[] => {
+    if (path === undefined) {
+      return [
+        { label: "Move here", run: () => pasteHere("Moved") },
+        { label: "Copy here", run: () => pasteHere("Copied") },
+      ];
+    }
+    const isFolder = entries.find((e) => e.path === path)?.kind === "folder";
+    const deleteItem = (label: string, paths: string[]): MenuItem => ({
+      label,
+      run: () => setMode({ kind: "confirmDelete", paths }),
+      danger: true,
+    });
+    return [
+      { label: "Rename", run: () => setMode({ kind: "rename", path }) },
+      {
+        label: selection.has(path) ? "Unselect" : "Select",
+        run: () => setSelection((s) => toggle(s, path)),
+      },
+      { label: "Select all", run: () => perform("selectAll") },
+      {
+        label: "Unselect all",
+        run: () => perform("clearSelection"),
+        disabled: !selection.size,
+      },
+      deleteItem(`Delete this ${isFolder ? "folder" : "file"}`, [path]),
+      ...(selection.size
+        ? [deleteItem("Delete selected", [...selection])]
+        : []),
+    ];
+  };
+
+  const menuRowGone =
+    mode.kind === "menu" &&
+    mode.path !== undefined &&
+    !entries.some((e) => e.path === mode.path);
+  useEffect(() => {
+    if (menuRowGone) {
+      setMode(LIST);
+    }
+  }, [menuRowGone]);
+
   const onKeyDown = (e: KeyboardEvent) => {
     if (e.target instanceof HTMLInputElement) {
       return; // the status bar's input handles its own keys
@@ -711,9 +772,10 @@ export function App({
 
   return (
     <div
-      class={`files-root${docked ? " files-docked" : ""}${touch ? " files-touch" : ""}${touch && selection.size ? " files-selecting" : ""}`}
+      class={`files-root${docked ? " files-docked" : ""}${touch ? " files-touch" : ""}${selection.size ? " files-selecting" : ""}`}
       tabIndex={-1}
       ref={rootRef}
+      onContextMenu={(e) => openMenu(e)}
     >
       <div class="files-contexts">
         {contexts.list.map((c, i) => (
@@ -796,6 +858,7 @@ export function App({
           onTap={tap}
           onLongPress={toggleSelected}
           onMark={toggleSelected}
+          onMenu={openMenu}
         />
       )}
       <input
@@ -845,6 +908,15 @@ export function App({
         onAction={touchAction}
         onConfirmDelete={confirmDelete}
       />
+      {mode.kind === "menu" ? (
+        <ContextMenu
+          key={`${mode.x} ${mode.y} ${mode.path}`}
+          x={mode.x}
+          y={mode.y}
+          items={menuItems(mode.path)}
+          onClose={() => setMode(LIST)}
+        />
+      ) : null}
     </div>
   );
 }

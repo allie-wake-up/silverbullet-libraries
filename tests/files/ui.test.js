@@ -1,7 +1,9 @@
 import { afterEach, describe, expect, it } from "vitest";
+import { userEvent } from "vitest/browser";
 import { h, render } from "preact";
 import { App } from "../../Library/allie-wake-up/Files/ui/components/app.tsx";
 import { LONG_PRESS_MS } from "../../Library/allie-wake-up/Files/ui/components/file_list.tsx";
+import scss from "../../Library/allie-wake-up/Files/ui/files.scss?raw";
 import { fakeSpace, text } from "./fake_space.js";
 
 const tick = () => new Promise((r) => setTimeout(r, 0));
@@ -375,7 +377,7 @@ describe("file browser", () => {
   it("deletes after y, and keeps everything after any other key", async () => {
     const ui = await open(SPACE, "pic.png");
     await ui.key("x");
-    expect(ui.status()).toContain("Delete pic.png? (y/N)");
+    expect(ui.status()).toContain("Delete pic.png?");
     await ui.key("n");
     expect(ui.space.store.has("pic.png")).toBe(true);
     await ui.keys("x", "y");
@@ -631,6 +633,314 @@ describe("file browser", () => {
     expect(ui.q(".files-help")).toBeNull();
   });
 
+  describe("with a mouse", () => {
+    const row = (name) =>
+      [...root.querySelectorAll(".files-row")].find(
+        (r) => r.querySelector(".files-open").textContent === name,
+      );
+    const button = (label) =>
+      [...root.querySelectorAll("button")].find((b) => b.textContent === label);
+    const click = async (label) => {
+      button(label).click();
+      await tick();
+    };
+    const menu = () => root.querySelector(".files-menu");
+    const labels = () =>
+      [...root.querySelectorAll(".files-menu button")].map(
+        (b) => b.textContent,
+      );
+    async function rightClick(el, x = 5, y = 5) {
+      const event = new MouseEvent("contextmenu", {
+        bubbles: true,
+        cancelable: true,
+        button: 2,
+        clientX: x,
+        clientY: y,
+      });
+      el.dispatchEvent(event);
+      await tick();
+      return event;
+    }
+    const frames = async (n) => {
+      for (let i = 0; i < n; i++) {
+        await new Promise((r) => requestAnimationFrame(() => setTimeout(r, 0)));
+      }
+    };
+
+    it("confirms or cancels a delete with the buttons", async () => {
+      const ui = await open(SPACE, "pic.png");
+      await ui.key("x");
+      await click("Cancel (N)");
+      expect(ui.status()).toContain("Not deleted.");
+      expect(ui.space.store.has("pic.png")).toBe(true);
+      expect(document.activeElement).toBe(ui.q(".files-root"));
+      await ui.key("x");
+      await click("Delete (y)");
+      await ui.settle();
+      expect(ui.space.store.has("pic.png")).toBe(false);
+    });
+
+    it.each(["{Enter}", " "])(
+      "cancels a delete with %j even on a focused Delete button",
+      async (key) => {
+        const ui = await open(SPACE, "pic.png");
+        await ui.key("x");
+        button("Delete (y)").focus();
+        await userEvent.keyboard(key);
+        await tick();
+        expect(ui.status()).toContain("Not deleted.");
+        expect(ui.space.store.has("pic.png")).toBe(true);
+      },
+    );
+
+    it("opens a file's menu on its row, without a selection", async () => {
+      const ui = await open(SPACE, "index.md");
+      const event = await rightClick(row("pic.png"));
+      expect(event.defaultPrevented).toBe(true);
+      expect(ui.cursor()).toBe("pic.png");
+      expect(labels()).toEqual([
+        "Rename",
+        "Select",
+        "Select all",
+        "Unselect all",
+        "Delete this file",
+      ]);
+      expect(button("Unselect all").disabled).toBe(true);
+    });
+
+    it("selects, unselects and selects all from the menu", async () => {
+      const ui = await open(SPACE, "index.md");
+      await rightClick(row("pic.png"));
+      await click("Select");
+      expect(menu()).toBeNull();
+      expect(ui.selected()).toEqual(["pic.png"]);
+      await rightClick(row("pic.png"));
+      await click("Unselect");
+      expect(ui.selected()).toEqual([]);
+      await rightClick(row("pic.png"));
+      await click("Select all");
+      expect(ui.selected()).toEqual(ui.names());
+      await rightClick(row("pic.png"));
+      await click("Unselect all");
+      expect(ui.selected()).toEqual([]);
+    });
+
+    it("selects and unselects by clicking the circles", async () => {
+      const ui = await open(SPACE, "index.md");
+      const mark = (name) => row(name).querySelector(".files-mark");
+      expect(mark("pic.png").textContent).toBe("");
+      await ui.key(" ");
+      expect(mark("index.md").textContent).toBe("●");
+      expect(mark("pic.png").textContent).toBe("○");
+      mark("Songs/").click();
+      await tick();
+      expect(ui.selected()).toEqual(["Songs/", "index.md"]);
+      expect(ui.cursor()).toBe("Songs/");
+      expect(ui.path()).toBe("/");
+      mark("Songs/").click();
+      await tick();
+      expect(ui.selected()).toEqual(["index.md"]);
+    });
+
+    it("renames the clicked row, not the selection", async () => {
+      const ui = await open(SPACE, "index.md");
+      await ui.key(" ");
+      await rightClick(row("pic.png"));
+      await click("Rename");
+      expect(document.activeElement).toBe(ui.q(".files-input"));
+      expect(ui.q(".files-input").value).toBe("pic.png");
+      await ui.type("photo.png");
+      await ui.key("Enter");
+      await ui.settle();
+      expect(ui.names()).toContain("photo.png");
+      expect(ui.selected()).toEqual(["index.md"]);
+    });
+
+    it("deletes only the clicked row with Delete this file", async () => {
+      const ui = await open(SPACE, "index.md");
+      await ui.key(" ");
+      await rightClick(row("pic.png"));
+      await click("Delete this file");
+      expect(ui.status()).toContain("Delete pic.png?");
+      await click("Delete (y)");
+      await ui.settle();
+      expect(ui.space.store.has("pic.png")).toBe(false);
+      expect(ui.space.store.has("index.md")).toBe(true);
+      expect(ui.selected()).toEqual(["index.md"]);
+    });
+
+    it("deletes only the selection with Delete selected", async () => {
+      const ui = await open(SPACE, "index.md");
+      await ui.key(" ");
+      await rightClick(row("Songs/"));
+      expect(labels().slice(-2)).toEqual([
+        "Delete this folder",
+        "Delete selected",
+      ]);
+      await click("Delete selected");
+      await click("Delete (y)");
+      await ui.settle();
+      expect(ui.space.store.has("index.md")).toBe(false);
+      expect(ui.space.store.has("Songs/One.md")).toBe(true);
+    });
+
+    it.each([
+      ["Move here", false],
+      ["Copy here", true],
+    ])("offers %s off the rows", async (label, keepsOriginal) => {
+      const ui = await open(SPACE, "pic.png");
+      await ui.keys(" ", "g", "l"); // into Archive, which is empty
+      expect(ui.path()).toBe("/Archive");
+      await rightClick(ui.q(".files-list"));
+      expect(labels()).toEqual(["Move here", "Copy here"]);
+      await click(label);
+      await ui.settle();
+      expect(ui.space.store.has("Archive/pic.png")).toBe(true);
+      expect(ui.space.store.has("pic.png")).toBe(keepsOriginal);
+    });
+
+    it("opens the folder menu on the header and status bar too", async () => {
+      const ui = await open(SPACE, "pic.png");
+      await ui.key(" ");
+      for (const sel of [".files-header", ".files-status", ".files-contexts"]) {
+        await rightClick(ui.q(sel));
+        expect(labels()).toEqual(["Move here", "Copy here"]);
+      }
+    });
+
+    it("leaves the browser's own menu off the rows with nothing selected", async () => {
+      const ui = await open(SPACE, "index.md");
+      const event = await rightClick(ui.q(".files-list"));
+      expect(event.defaultPrevented).toBe(false);
+      expect(menu()).toBeNull();
+    });
+
+    it("opens no menu during a prompt", async () => {
+      const ui = await open(SPACE, "index.md");
+      await ui.keys(" ", "n");
+      await rightClick(row("pic.png"));
+      expect(menu()).toBeNull();
+      const event = await rightClick(ui.q(".files-input"));
+      expect(event.defaultPrevented).toBe(false);
+      expect(menu()).toBeNull();
+    });
+
+    it("closes with Esc and stays in the browser", async () => {
+      const ui = await open(SPACE, "index.md");
+      await rightClick(row("pic.png"));
+      await ui.key("Escape");
+      expect(menu()).toBeNull();
+      expect(ui.host.left).toBe(0);
+      expect(document.activeElement).toBe(ui.q(".files-root"));
+    });
+
+    it("closes on a click elsewhere without opening what's there", async () => {
+      const ui = await open(SPACE, "index.md");
+      await rightClick(row("pic.png"));
+      row("index.md").querySelector(".files-open").click();
+      await tick();
+      expect(menu()).toBeNull();
+      expect(ui.host.opened).toEqual([]);
+      expect(ui.cursor()).toBe("pic.png");
+    });
+
+    it("moves to another row's menu on a right click there", async () => {
+      const ui = await open(SPACE, "index.md");
+      await rightClick(row("pic.png"));
+      await rightClick(row("Songs/"));
+      expect(root.querySelectorAll(".files-menu").length).toBe(1);
+      expect(labels()).toContain("Delete this folder");
+      expect(ui.cursor()).toBe("Songs/");
+    });
+
+    it("runs an item from the keyboard, skipping disabled ones", async () => {
+      const ui = await open(SPACE, "index.md");
+      await rightClick(row("pic.png"));
+      await ui.key("j"); // not an item's key: ignored
+      expect(ui.cursor()).toBe("pic.png");
+      await ui.key("ArrowDown");
+      expect(document.activeElement).toBe(button("Rename"));
+      await ui.key("ArrowUp");
+      expect(document.activeElement).toBe(button("Delete this file"));
+      await ui.key("ArrowUp");
+      expect(document.activeElement).toBe(button("Select all"));
+      await ui.key("Enter");
+      expect(menu()).toBeNull();
+      expect(ui.selected()).toEqual(ui.names());
+    });
+
+    it("closes when the panel loses focus, resizes or scrolls", async () => {
+      const ui = await open(SPACE, "index.md");
+      for (const [target, type] of [
+        [window, "blur"],
+        [window, "resize"],
+        [ui.q(".files-list"), "scroll"],
+      ]) {
+        await rightClick(row("pic.png"));
+        await frames(2);
+        expect(menu()).not.toBeNull();
+        target.dispatchEvent(new Event(type));
+        await tick();
+        expect(menu()).toBeNull();
+      }
+    });
+
+    it("stays open when showing the clicked row scrolls the list", async () => {
+      const files = Object.fromEntries(
+        Array.from({ length: 40 }, (_, i) => [`${100 + i}.txt`, ""]),
+      );
+      const ui = await open({ files, folders: [] }, "100.txt");
+      const list = ui.q(".files-list");
+      list.style.cssText = "height: 100px; overflow-y: auto";
+      await rightClick(row("120.txt"));
+      expect(list.scrollTop).toBeGreaterThan(0);
+      await frames(3);
+      expect(menu()).not.toBeNull();
+    });
+
+    it("closes when the clicked file goes away", async () => {
+      const ui = await open(SPACE, "index.md");
+      await rightClick(row("pic.png"));
+      ui.space.store.delete("pic.png");
+      ui.host.counts.files++;
+      await until(() => !ui.names().includes("pic.png"), "refresh");
+      await until(() => !menu(), "the menu to close");
+    });
+
+    it("shows the whole delete confirmation in a narrow panel", async () => {
+      const ui = await open(SPACE, "pic.png");
+      root.style.width = "200px";
+      const style = document.createElement("style");
+      style.textContent = scss.replace(/^\s*\/\/.*$/gm, "");
+      root.append(style);
+      await ui.key("x");
+      const { right } = ui.q(".files-root").getBoundingClientRect();
+      for (const b of [button("Delete (y)"), button("Cancel (N)")]) {
+        expect(b.getBoundingClientRect().right).toBeLessThanOrEqual(right);
+      }
+      const question = ui.q(".files-message");
+      expect(question.clientWidth).toBeGreaterThan(0);
+      expect(question.scrollWidth).toBeLessThanOrEqual(question.clientWidth);
+    });
+
+    it("keeps the menu inside a narrow panel", async () => {
+      const ui = await open(SPACE, "index.md");
+      root.style.width = "200px";
+      const style = document.createElement("style");
+      style.textContent = scss.replace(/^\s*\/\/.*$/gm, "");
+      root.append(style);
+      const box = ui.q(".files-root").getBoundingClientRect();
+      await rightClick(row("pic.png"), box.right - 2, box.bottom - 2);
+      const placed = menu().getBoundingClientRect();
+      expect(placed.right).toBeLessThanOrEqual(box.right);
+      expect(placed.bottom).toBeLessThanOrEqual(box.bottom);
+      expect(placed.left).toBeGreaterThanOrEqual(box.left);
+      await rightClick(row("pic.png"), box.left + 20, box.top + 30);
+      expect(menu().getBoundingClientRect().left).toBeCloseTo(box.left + 20);
+      expect(menu().getBoundingClientRect().top).toBeCloseTo(box.top + 30);
+    });
+  });
+
   describe("on a touch screen", () => {
     const row = (name) =>
       [...root.querySelectorAll(".files-row")].find(
@@ -809,6 +1119,18 @@ describe("file browser", () => {
       });
       await act("Upload file");
       expect(pickerOpened).toBe(true);
+    });
+
+    it("opens no context menu", async () => {
+      const ui = await open(SPACE, "index.md", { touch: true });
+      await longPress("pic.png");
+      for (const el of [row("index.md"), ui.q(".files-header")]) {
+        el.dispatchEvent(
+          new MouseEvent("contextmenu", { bubbles: true, cancelable: true }),
+        );
+        await tick();
+        expect(ui.q(".files-menu")).toBeNull();
+      }
     });
 
     it("closes the actions without doing anything on a tap on a row", async () => {
