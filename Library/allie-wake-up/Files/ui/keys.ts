@@ -103,7 +103,7 @@ export function sortKeyFor(key: string): SortKey | "reverse" | undefined {
 export const HELP: [string, string][] = [
   ["j k  ↓ ↑", "Move down, up"],
   ["g G  Home End", "First, last"],
-  ["PgUp PgDn  ^u ^d", "Page up, down"],
+  ["PgUp PgDn  ^u ^d", "Half a page up, down"],
   ["l  → Enter", "Open file or folder"],
   ["h  ← Backspace", "Parent folder"],
   ["~", "Space root"],

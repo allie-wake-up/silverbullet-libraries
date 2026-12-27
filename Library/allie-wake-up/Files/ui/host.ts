@@ -12,6 +12,7 @@ export type Host = {
   close(): Promise<void>;
   leave(): Promise<void>; // back to the editor
   open(path: string): Promise<void>;
+  showHelp(): Promise<void>; // in its own window
   claimFocus(): Promise<boolean>;
   editorPath(): Promise<string>; // the file open in the editor
   save(contexts: Contexts): Promise<void>; // for the next time it opens
@@ -25,11 +26,15 @@ const PAGE_ICONS = `query[[from p = index.pages()
   where p.pageDecoration and p.pageDecoration.icon
   select {name = p.name, icon = p.pageDecoration.icon}]]`;
 
+export const closeHelp = (): Promise<void> =>
+  system.invokeFunction("files.closeHelp");
+
 // The worker's closeFiles and openFile: see there for why.
 export const workerHost = (dock: PanelViewDock): Host => ({
   close: () => system.invokeFunction("files.closeFiles", dock),
   leave: () => system.invokeFunction("files.leaveFiles", dock),
   open: (path) => system.invokeFunction("files.openFile", path, dock),
+  showHelp: () => system.invokeFunction("files.showHelp", dock),
   claimFocus: () => system.invokeFunction("files.claimFocus"),
   editorPath: () => editor.getCurrentPath(),
   save: (contexts) => system.invokeFunction("files.saveContexts", contexts),

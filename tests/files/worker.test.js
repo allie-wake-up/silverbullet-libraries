@@ -3,7 +3,9 @@ import {
   changes,
   claimFocus,
   closeFiles,
+  closeHelp,
   filesPanel,
+  helpPanel,
   leaveFiles,
   nextChange,
   noteChange,
@@ -12,6 +14,7 @@ import {
   panelScript,
   saveContexts,
   showFiles,
+  showHelp,
 } from "../../Library/allie-wake-up/Files/src/files.ts";
 
 function fakeEditor() {
@@ -57,6 +60,31 @@ describe("worker side", () => {
       ["view.focus", "rhs"],
     ]);
     claimFocus();
+  });
+
+  it("opens help in its own view, and closing it returns to the docked browser", async () => {
+    const calls = [];
+    const realSyscall = globalThis.syscall;
+    globalThis.syscall = async (name, ...args) => {
+      calls.push([name, ...args]);
+      return name === "asset.readAsset" ? "data:text/plain;base64," : "";
+    };
+    const ed = fakeEditor();
+    let panel;
+    try {
+      panel = await helpPanel();
+      calls.length = 0;
+      await showHelp("rhs");
+      await closeHelp(ed);
+    } finally {
+      globalThis.syscall = realSyscall;
+    }
+    expect(panel.script).toContain('var __FILES = {"help":true};');
+    expect(calls).toEqual([
+      ["view.open", "files.help"],
+      ["view.focus", "rhs"],
+    ]);
+    expect(ed.calls).toEqual([["hide", "modal"]]);
   });
 
   it("hands the panel its data", () => {

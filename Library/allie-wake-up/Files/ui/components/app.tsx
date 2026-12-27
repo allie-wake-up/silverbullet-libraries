@@ -261,11 +261,11 @@ export function App({
     }
   };
 
-  const pageRows = () => {
+  const halfPageRows = () => {
     const list = listRef.current;
     const row = list?.querySelector<HTMLElement>(".files-row");
     return list && row
-      ? Math.max(1, Math.floor(list.clientHeight / row.offsetHeight) - 1)
+      ? Math.max(1, Math.floor(list.clientHeight / row.offsetHeight / 2))
       : 10;
   };
 
@@ -363,9 +363,9 @@ export function App({
       case "bottom":
         return moveCursor(entries.length - 1);
       case "pageDown":
-        return moveCursor(index + pageRows());
+        return moveCursor(index + halfPageRows());
       case "pageUp":
-        return moveCursor(index - pageRows());
+        return moveCursor(index - halfPageRows());
       case "open":
         if (!entry) {
           return;
@@ -433,7 +433,7 @@ export function App({
       case "refresh":
         return void refresh();
       case "help":
-        return setMode({ kind: "help" });
+        return docked ? void host.showHelp() : setMode({ kind: "help" });
       case "context1":
       case "context2":
       case "context3":
@@ -610,9 +610,7 @@ export function App({
       return; // the status bar's input handles its own keys
     }
     if (mode.kind === "help") {
-      e.preventDefault();
-      setMode(LIST);
-      return;
+      return; // it handles its own keys
     }
     if (mode.kind === "sort") {
       e.preventDefault();
@@ -884,46 +882,48 @@ export function App({
         hidden
         onChange={(e) => uploadPicked(e.currentTarget)}
       />
-      <StatusBar
-        mode={mode}
-        message={message}
-        position={entries.length ? `${index + 1}/${entries.length}` : "0/0"}
-        selected={selection.size}
-        filter={filter}
-        renaming={mode.kind === "rename" ? baseName(mode.path) : ""}
-        touch={touch}
-        onFilter={setFilter}
-        onFilterKey={(e) => {
-          if (e.key === "Enter") {
+      {mode.kind === "help" ? null : (
+        <StatusBar
+          mode={mode}
+          message={message}
+          position={entries.length ? `${index + 1}/${entries.length}` : "0/0"}
+          selected={selection.size}
+          filter={filter}
+          renaming={mode.kind === "rename" ? baseName(mode.path) : ""}
+          touch={touch}
+          onFilter={setFilter}
+          onFilterKey={(e) => {
+            if (e.key === "Enter") {
+              setMode(LIST);
+            } else if (e.key === "Escape") {
+              setFilter("");
+              setMode(LIST);
+            } else if (e.key === "ArrowDown") {
+              moveCursor(index + 1);
+            } else if (e.key === "ArrowUp") {
+              moveCursor(index - 1);
+            } else {
+              return false;
+            }
+            return true;
+          }}
+          onSubmit={submitName}
+          onCancel={() => {
             setMode(LIST);
-          } else if (e.key === "Escape") {
-            setFilter("");
-            setMode(LIST);
-          } else if (e.key === "ArrowDown") {
-            moveCursor(index + 1);
-          } else if (e.key === "ArrowUp") {
-            moveCursor(index - 1);
-          } else {
-            return false;
-          }
-          return true;
-        }}
-        onSubmit={submitName}
-        onCancel={() => {
-          setMode(LIST);
-          setMessage(null);
-        }}
-        onHelp={() => setMode(mode.kind === "help" ? LIST : { kind: "help" })}
-        onActions={(open) => {
-          if (busy) {
-            return;
-          }
-          setMessage(null);
-          setMode(open ? { kind: "actions" } : LIST);
-        }}
-        onAction={touchAction}
-        onConfirmDelete={confirmDelete}
-      />
+            setMessage(null);
+          }}
+          onHelp={() => perform("help")}
+          onActions={(open) => {
+            if (busy) {
+              return;
+            }
+            setMessage(null);
+            setMode(open ? { kind: "actions" } : LIST);
+          }}
+          onAction={touchAction}
+          onConfirmDelete={confirmDelete}
+        />
+      )}
       {mode.kind === "menu" ? (
         <ContextMenu
           key={`${mode.x} ${mode.y} ${mode.path}`}

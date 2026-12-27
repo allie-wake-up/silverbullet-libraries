@@ -186,6 +186,12 @@ body {
   color: var(--files-muted);
 }
 
+.files-help:focus {
+  outline: none;
+}
+.files-help-status {
+  border-top: 1px solid var(--files-border);
+}
 .files-help table {
   border-collapse: collapse;
   margin: 4px 12px;

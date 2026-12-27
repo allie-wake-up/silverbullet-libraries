@@ -10,6 +10,7 @@ import type { Contexts } from "../ui/contexts.ts";
 import { isPagePath, pageName } from "../ui/model.ts";
 
 const VIEW = "files.browser";
+const HELP_VIEW = "files.help";
 const PLUG_NAME = "files";
 
 // Everything the browser needs at the start, handed to the panel as __FILES.
@@ -19,9 +20,12 @@ export type FilesData = {
   saved: Contexts | null; // the browser as it was left
 };
 
+export type HelpData = { help: true };
+
 let browseRequestedAt = 0;
 let builtIn: PanelViewDock | undefined; // where the browser was last built
 let saved: Contexts | null = null;
+let helpOpenedFrom: PanelViewDock | undefined;
 
 // How often each has happened since the worker started.
 export type Changes = {
@@ -119,6 +123,21 @@ export async function leaveFiles(
   await ed.focus();
 }
 
+// A docked browser is too narrow for its help, so that gets its own modal.
+export async function showHelp(dock: PanelViewDock) {
+  helpOpenedFrom = dock;
+  await syscall("view.open", HELP_VIEW);
+}
+
+export async function closeHelp(ed: Editor = editor) {
+  await ed.hidePanel("modal");
+  if (helpOpenedFrom) {
+    await syscall("view.focus", helpOpenedFrom);
+  } else {
+    await ed.focus();
+  }
+}
+
 export async function openFile(
   path: string,
   dock: PanelViewDock = "modal",
@@ -135,7 +154,10 @@ export async function openFile(
   await ed.focus();
 }
 
-export function panelScript(data: FilesData, bundle: string): string {
+export function panelScript(
+  data: FilesData | HelpData,
+  bundle: string,
+): string {
   return `var __FILES = ${JSON.stringify(data)};\n${bundle}`;
 }
 
@@ -143,14 +165,24 @@ export async function filesPanel(
   ctx: PanelViewContext,
 ): Promise<PanelViewResult> {
   builtIn = ctx.dock;
-  const [current, preamble, css, bundle] = await Promise.all([
-    editor.getCurrentPath().catch(() => ""),
+  const current = await editor.getCurrentPath().catch(() => "");
+  return buildPanel({ current, dock: ctx.dock, saved });
+}
+
+export function helpPanel(): Promise<PanelViewResult> {
+  return buildPanel({ help: true });
+}
+
+async function buildPanel(
+  data: FilesData | HelpData,
+): Promise<PanelViewResult> {
+  const [preamble, css, bundle] = await Promise.all([
     panelStyles(),
     asset.readAsset(PLUG_NAME, "assets/files.css"),
     asset.readAsset(PLUG_NAME, "assets/files.js"),
   ]);
   return {
     html: `${preamble}<style>${css}</style><div id="files-root"></div>`,
-    script: panelScript({ current, dock: ctx.dock, saved }, bundle),
+    script: panelScript(data, bundle),
   };
 }

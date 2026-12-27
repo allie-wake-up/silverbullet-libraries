@@ -41,7 +41,7 @@ type Props = {
   onFilterKey(e: KeyboardEvent): boolean;
   onSubmit(text: string): void;
   onCancel(): void;
-  onHelp(): void; // opens or closes it
+  onHelp(): void;
   onActions(open: boolean): void;
   onAction(action: TouchAction): void;
   onConfirmDelete(yes: boolean): void;
@@ -189,7 +189,7 @@ const deleting = (paths: string[]) =>
   paths.length === 1 ? baseName(paths[0]) : `${paths.length} items`;
 
 // Controlled by `value` (the filter), or starting from `initial` (a name).
-function TextInput({
+export function TextInput({
   value,
   initial = "",
   selectStem = false,

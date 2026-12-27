@@ -2,7 +2,9 @@ import { afterEach, describe, expect, it } from "vitest";
 import { userEvent } from "vitest/browser";
 import { h, render } from "preact";
 import { App } from "../../Library/allie-wake-up/Files/ui/components/app.tsx";
+import { HelpWindow } from "../../Library/allie-wake-up/Files/ui/components/help.tsx";
 import { LONG_PRESS_MS } from "../../Library/allie-wake-up/Files/ui/components/file_list.tsx";
+import { keepOwnShortcuts } from "../../Library/allie-wake-up/Files/ui/shortcuts.ts";
 import scss from "../../Library/allie-wake-up/Files/ui/files.scss?raw";
 import { fakeSpace, text } from "./fake_space.js";
 
@@ -17,8 +19,16 @@ async function until(check, what) {
   throw new Error(`Timed out waiting for ${what}`);
 }
 
+function loadStyles() {
+  const style = document.createElement("style");
+  style.id = "files-styles";
+  style.textContent = scss.replace(/^\s*\/\/.*$/gm, "");
+  document.head.append(style);
+}
+
 let root;
 afterEach(() => {
+  document.getElementById("files-styles")?.remove();
   render(null, root);
   root.remove();
   delete document.hidden;
@@ -34,7 +44,8 @@ function setHidden(hidden) {
 
 async function open(spaceOpts, current = "", extra = {}) {
   const space = fakeSpace(spaceOpts);
-  const host = { opened: [], closed: 0, left: 0 };
+  const host = { opened: [], closed: 0, left: 0, helpShown: 0 };
+  host.showHelp = async () => host.helpShown++;
   host.open = async (p) => host.opened.push(p);
   host.close = async () => host.closed++;
   host.leave = async () => host.left++;
@@ -630,7 +641,159 @@ describe("file browser", () => {
     await ui.key("?");
     expect(ui.q(".files-help")).not.toBeNull();
     await ui.key("j");
+    expect(ui.q(".files-help")).not.toBeNull();
+    await ui.key("?");
     expect(ui.q(".files-help")).toBeNull();
+    expect(document.activeElement).toBe(ui.q(".files-root"));
+    await ui.keys("?", "q");
+    expect(ui.q(".files-help")).toBeNull();
+    expect(ui.host.closed).toBe(0);
+  });
+
+  it("moves half a page at a time", async () => {
+    loadStyles();
+    const files = Object.fromEntries(
+      Array.from({ length: 80 }, (_, i) => [
+        `f${String(i).padStart(2, "0")}.txt`,
+        "x",
+      ]),
+    );
+    const ui = await open({ files }, "f00.txt");
+    const list = ui.q(".files-list");
+    const half = Math.floor(
+      list.clientHeight / ui.q(".files-row").offsetHeight / 2,
+    );
+    expect(half).toBeGreaterThan(2);
+    const at = (n) => `f${String(n).padStart(2, "0")}.txt`;
+    await ui.key("PageDown");
+    expect(ui.cursor()).toBe(at(half));
+    await ui.key("d", { ctrlKey: true });
+    expect(ui.cursor()).toBe(at(2 * half));
+    await ui.key("PageUp");
+    await ui.key("u", { ctrlKey: true });
+    expect(ui.cursor()).toBe(at(0));
+  });
+
+  it("pops help out of a docked browser, which stays usable", async () => {
+    const ui = await open(SPACE, "index.md", { docked: true });
+    await ui.key("?");
+    expect(ui.host.helpShown).toBe(1);
+    ui.q(".files-help-button").click();
+    await tick();
+    expect(ui.host.helpShown).toBe(2);
+    expect(ui.q(".files-help")).toBeNull();
+    expect(ui.names().length).toBeGreaterThan(0);
+  });
+
+  it("keeps its Ctrl keys from SilverBullet's own shortcuts while focused", () => {
+    root = document.createElement("div");
+    document.body.append(root);
+    const frame = document.createElement("iframe");
+    const button = document.createElement("button");
+    root.append(frame, button);
+    keepOwnShortcuts(frame.contentWindow);
+    const reached = [];
+    const app = (e) => reached.push(e.key);
+    window.addEventListener("keydown", app);
+    const replay = (key) =>
+      document.body.dispatchEvent(
+        new KeyboardEvent("keydown", { key, ctrlKey: true, bubbles: true }),
+      );
+    try {
+      frame.focus();
+      ["d", "u", "b", "f", "l", "k"].forEach(replay);
+      expect(reached).toEqual(["k"]);
+      button.focus();
+      replay("d");
+      expect(reached).toEqual(["k", "d"]);
+    } finally {
+      window.removeEventListener("keydown", app);
+    }
+  });
+
+  describe("the help window", () => {
+    let closed;
+    const q = (sel) => root.querySelector(sel);
+    async function openHelp() {
+      root = document.createElement("div");
+      root.style.height = "200px";
+      document.body.append(root);
+      closed = 0;
+      render(h(HelpWindow, { onClose: () => closed++ }), root);
+      await until(() => q(".files-help"), "help");
+    }
+    async function press(key, opts) {
+      document.activeElement.dispatchEvent(
+        new KeyboardEvent("keydown", {
+          key,
+          bubbles: true,
+          cancelable: true,
+          ...opts,
+        }),
+      );
+      await tick();
+      await tick();
+    }
+    const keysShown = () =>
+      [...root.querySelectorAll(".files-keys")].map((k) => k.textContent);
+
+    it("closes on q, Esc and ?, but not a held ?, and with its button", async () => {
+      await openHelp();
+      expect(document.activeElement).toBe(q(".files-help"));
+      await press("?", { repeat: true });
+      await press("x");
+      expect(closed).toBe(0);
+      for (const key of ["q", "Escape", "?"]) {
+        await press(key);
+      }
+      expect(closed).toBe(3);
+      q("button").click();
+      expect(closed).toBe(4);
+    });
+
+    it("scrolls by a line, half a page, and to the ends", async () => {
+      loadStyles();
+      await openHelp();
+      const list = q(".files-help");
+      const half = list.clientHeight / 2;
+      const near = (n) => expect(Math.abs(list.scrollTop - n)).toBeLessThan(2);
+      await press("j");
+      near(q("tr").offsetHeight);
+      await press("k");
+      near(0);
+      await press("PageDown");
+      near(half);
+      await press("d", { ctrlKey: true });
+      near(2 * half);
+      await press("PageUp");
+      await press("u", { ctrlKey: true });
+      near(0);
+      await press("G");
+      near(list.scrollHeight - list.clientHeight);
+      await press("g");
+      near(0);
+    });
+
+    it("searches with /", async () => {
+      await openHelp();
+      const all = keysShown().length;
+      await press("/");
+      expect(document.activeElement).toBe(q(".files-input"));
+      await userEvent.keyboard("RENAME");
+      expect(keysShown()).toEqual(["r  F2"]);
+      await press("Enter");
+      expect(document.activeElement).toBe(q(".files-help"));
+      expect(q(".files-help-status").textContent).toContain("/RENAME");
+      await press("Escape");
+      expect(closed).toBe(0);
+      expect(keysShown()).toHaveLength(all);
+      await press("/");
+      await userEvent.keyboard("qqq");
+      expect(q(".files-help").textContent).toContain("Nothing matches.");
+      await press("Escape");
+      expect(closed).toBe(0);
+      expect(keysShown()).toHaveLength(all);
+    });
   });
 
   describe("with a mouse", () => {
@@ -674,17 +837,13 @@ describe("file browser", () => {
       }
     };
 
-    it("opens help and goes back with the buttons", async () => {
+    it("opens and closes help with the buttons", async () => {
       const ui = await open(SPACE, "index.md");
-      const help = () => ui.q(".files-help");
       await click("? for help");
-      expect(help()).not.toBeNull();
-      await click("go back");
-      expect(help()).toBeNull();
+      expect(ui.q(".files-help")).not.toBeNull();
+      await click("Close (q)");
+      expect(ui.q(".files-help")).toBeNull();
       expect(document.activeElement).toBe(ui.q(".files-root"));
-      await click("? for help");
-      await click("? for help");
-      expect(help()).toBeNull();
     });
 
     it("confirms or cancels a delete with the buttons", async () => {

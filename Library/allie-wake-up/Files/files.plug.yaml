@@ -15,6 +15,16 @@ functions:
       title: Files
       dock: lhs
       supportedDocks: [modal, lhs, rhs, bhs]
+  helpPanel:
+    path: ./src/files.ts:helpPanel
+    view:
+      name: files.help
+      title: Files help
+      dock: modal
+  showHelp:
+    path: ./src/files.ts:showHelp
+  closeHelp:
+    path: ./src/files.ts:closeHelp
   showFiles:
     path: ./src/files.ts:showFiles
     command:

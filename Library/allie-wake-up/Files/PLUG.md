@@ -10,13 +10,13 @@ files:
 
 # Using it
 
-Run **Files: Browse** from the command palette (it has no key binding; add one in your configuration if you like). It opens in the context you were last in; the first time, that's context 1, in the folder of the page you're on with the cursor on that page. Press `?` in it, or click **? for help**, for this list:
+Run **Files: Browse** from the command palette (it has no key binding; add one in your configuration if you like). It opens in the context you were last in; the first time, that's context 1, in the folder of the page you're on with the cursor on that page. Press `?` in it, or click **? for help**, for this list (from a docked browser, it opens in a window of its own). In the help, `j` `k`, `PgUp` `PgDn`, `Ctrl-u` `Ctrl-d`, `g` and `G` scroll, `/` searches (`Enter` keeps the search, `Esc` clears it), and `q`, `Esc` or `?` closes it:
 
 | Keys                            | Does                                                                         |
 | ------------------------------- | ---------------------------------------------------------------------------- |
 | `j` `k` `↓` `↑`                 | Move down, up                                                                |
 | `g` `G` `Home` `End`            | First, last                                                                  |
-| `PgUp` `PgDn` `Ctrl-u` `Ctrl-d` | Page up, down                                                                |
+| `PgUp` `PgDn` `Ctrl-u` `Ctrl-d` | Half a page up, down                                                         |
 | `l` `→` `Enter`                 | Open the file, or go into the folder                                         |
 | `h` `←` `Backspace`             | Go up to the parent folder                                                   |
 | `~`                             | Go to the root of the space                                                  |
