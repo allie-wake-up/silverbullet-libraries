@@ -261,6 +261,9 @@ export function App({
     }
   };
 
+  const stepCursor = (by: 1 | -1) =>
+    moveCursor((index + by + entries.length) % entries.length);
+
   const halfPageRows = () => {
     const list = listRef.current;
     const row = list?.querySelector<HTMLElement>(".files-row");
@@ -355,9 +358,9 @@ export function App({
   const perform = (action: Action) => {
     switch (action) {
       case "down":
-        return moveCursor(index + 1);
+        return stepCursor(1);
       case "up":
-        return moveCursor(index - 1);
+        return stepCursor(-1);
       case "top":
         return moveCursor(0);
       case "bottom":
@@ -899,9 +902,9 @@ export function App({
               setFilter("");
               setMode(LIST);
             } else if (e.key === "ArrowDown") {
-              moveCursor(index + 1);
+              stepCursor(1);
             } else if (e.key === "ArrowUp") {
-              moveCursor(index - 1);
+              stepCursor(-1);
             } else {
               return false;
             }

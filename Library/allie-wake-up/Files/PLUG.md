@@ -14,7 +14,7 @@ Run **Files: Browse** from the command palette (it has no key binding; add one i
 
 | Keys                            | Does                                                                         |
 | ------------------------------- | ---------------------------------------------------------------------------- |
-| `j` `k` `↓` `↑`                 | Move down, up                                                                |
+| `j` `k` `↓` `↑`                 | Move down, up; wraps around at the ends                                      |
 | `g` `G` `Home` `End`            | First, last                                                                  |
 | `PgUp` `PgDn` `Ctrl-u` `Ctrl-d` | Half a page up, down                                                         |
 | `l` `→` `Enter`                 | Open the file, or go into the folder                                         |

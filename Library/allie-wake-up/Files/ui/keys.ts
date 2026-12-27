@@ -101,7 +101,7 @@ export function sortKeyFor(key: string): SortKey | "reverse" | undefined {
 
 // The help screen's rows.
 export const HELP: [string, string][] = [
-  ["j k  ↓ ↑", "Move down, up"],
+  ["j k  ↓ ↑", "Move down, up; wraps around at the ends"],
   ["g G  Home End", "First, last"],
   ["PgUp PgDn  ^u ^d", "Half a page up, down"],
   ["l  → Enter", "Open file or folder"],

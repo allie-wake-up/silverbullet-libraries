@@ -282,6 +282,40 @@ describe("file browser", () => {
     expect(ui.path()).toBe("/");
   });
 
+  it("wraps around when moving past the first or last entry", async () => {
+    const ui = await open(SPACE);
+    await ui.key("k");
+    expect(ui.cursor()).toBe("pic.png");
+    await ui.key("j");
+    expect(ui.cursor()).toBe("Archive/");
+    await ui.key("ArrowUp");
+    expect(ui.cursor()).toBe("pic.png");
+    await ui.key("ArrowDown");
+    expect(ui.cursor()).toBe("Archive/");
+  });
+
+  it("wraps around the matches while filtering", async () => {
+    const ui = await open(SPACE);
+    await ui.key("/");
+    await ui.type("i");
+    expect(ui.names()).toEqual(["Archive/", "index.md", "pic.png"]);
+    await ui.key("ArrowUp");
+    expect(ui.cursor()).toBe("pic.png");
+    await ui.key("ArrowDown");
+    expect(ui.cursor()).toBe("Archive/");
+  });
+
+  it("stops at the ends when paging or selecting with Space", async () => {
+    const ui = await open(SPACE);
+    await ui.key("PageUp");
+    expect(ui.cursor()).toBe("Archive/");
+    await ui.keys("G", "PageDown");
+    expect(ui.cursor()).toBe("pic.png");
+    await ui.key(" ");
+    expect(ui.cursor()).toBe("pic.png");
+    expect(ui.selected()).toEqual(["pic.png"]);
+  });
+
   it("opens a file through the host, and closes with q", async () => {
     const ui = await open(SPACE, "index.md");
     await ui.key("Enter");
