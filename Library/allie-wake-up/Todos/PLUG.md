@@ -49,13 +49,13 @@ Every page tagged `todo` becomes a todo, including ones you already have. Todos 
 
 `templates.todoItem` shows a todo with a working checkbox, and the tasks on its page as subtasks you can tick. Use it with `template.each` so the todos make one list.
 
-Open todos, soonest first:
+Open todos, soonest first, and by priority within each day (high, medium, none, low):
 
 ```markdown
 ${template.each(query[[
   from t = index.pages("todo")
   where not t.completed and not t.deleted
-  order by t.due or "9999", t.title
+  order by todos.sortKey(t), t.title
 ]], templates.todoItem)}
 ```
 
@@ -147,6 +147,15 @@ local dueOf = function(t)
 end
 
 local priorities = { "high", "medium", "low" }
+local priorityRanks = { high = 1, medium = 2, low = 4 }
+local noPriorityRank = 3
+
+--- Sorts todos by due day, then priority, then due time.
+--- @param t todo
+function todos.sortKey(t)
+  local due = dueOf(t) or "9999"
+  return due:sub(1, 10) .. " " .. (priorityRanks[t.priority] or noPriorityRank) .. " " .. due
+end
 
 function todos.shortId(uid)
   if type(uid) ~= "string" then return nil end
@@ -415,7 +424,7 @@ local function allTodos()
   return query[[
     from t = index.pages("todo")
     where not t.deleted
-    order by t.due or "9999", t.title
+    order by todos.sortKey(t), t.title
   ]]
 end
 
